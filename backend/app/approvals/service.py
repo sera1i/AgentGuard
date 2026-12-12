@@ -11,7 +11,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.chain.hashing import compute_request_log_hash
-from app.db.models import Approval, ChainRecord, RequestLog, User
+from app.db.models import Agent, Approval, ChainRecord, RequestLog, Tool, User
+from app.gateway.service import evaluate_policy
 from app.tools.simulated import execute_tool
 
 
@@ -47,7 +48,7 @@ def list_approvals(db: Session, status_filter: str | None = None) -> list[dict[s
 
 
 def _get_approval_or_404(db: Session, approval_id: UUID) -> Approval:
-    approval = db.get(Approval, approval_id)
+    approval = db.scalar(select(Approval).where(Approval.id == approval_id).with_for_update())
     if approval is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Approval not found")
     return approval
@@ -75,14 +76,17 @@ def _recompute_log_hash(log: RequestLog) -> str:
 
 def _sync_chain_record(db: Session, log: RequestLog) -> ChainRecord | None:
     record = db.scalar(
-        select(ChainRecord).where(
+        select(ChainRecord)
+        .where(
             ChainRecord.record_type == "REQUEST_LOG",
             ChainRecord.target_id == log.id,
         )
+        .with_for_update()
     )
     if record is None:
         return None
-    record.payload_hash_hex = log.canonical_hash
+    if record.status != "CONFIRMED":
+        record.payload_hash_hex = log.canonical_hash
     return record
 
 
@@ -123,21 +127,46 @@ def decide_approval(
 
     tool_result: dict[str, Any] | None = None
     if approve:
+        agent = db.get(Agent, approval.agent_id)
+        if agent is None or not agent.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Agent '{approval.agent_slug}' is disabled",
+            )
+        tool = db.scalar(select(Tool).where(Tool.key == approval.tool_key))
+        if tool is None or not tool.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Tool '{approval.tool_key}' is inactive",
+            )
+        policy = evaluate_policy(
+            db,
+            agent=agent,
+            tool_key=approval.tool_key,
+            operation=approval.operation,
+            payload=approval.frozen_payload,
+        )
+        if policy.decision == "BLOCK":
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=policy.reason)
+
         tool_result = execute_tool(approval.tool_key, approval.operation, approval.frozen_payload)
         approval.status = "APPROVED"
         approval.executed_result = tool_result
-        if log is not None:
-            log.tool_result = tool_result
     else:
         approval.status = "REJECTED"
         approval.executed_result = None
 
     chain_record: ChainRecord | None = None
     if log is not None:
-        # Approval may add the executed tool result, which is part of the canonical
-        # audit payload, so re-hash and update the anchored record before committing.
-        log.canonical_hash = _recompute_log_hash(log)
         chain_record = _sync_chain_record(db, log)
+        # Only fold tool_result into the RequestLog hash if the record has not yet
+        # been immutably anchored on-chain.
+        if chain_record is None or chain_record.status != "CONFIRMED":
+            if approve:
+                log.tool_result = tool_result
+            log.canonical_hash = _recompute_log_hash(log)
+            if chain_record is not None:
+                chain_record.payload_hash_hex = log.canonical_hash
 
     db.commit()
     db.refresh(approval)

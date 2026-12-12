@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import email.utils
 import re
 from copy import deepcopy
 from typing import Any
 
+INTERNAL_EMAIL_DOMAINS = frozenset({"startup.internal", "internal.local", "agentguard.local"})
+
 SENSITIVE_BODY_RE = re.compile(
     r"\b(sensitive|confidential|ssn|salary|payroll|ledger|secret)\b", re.I
 )
-_NEGATED_SENSITIVE_RE = re.compile(
-    r"\b(?:non[-\s]?|not\s+|without\s+(?:any\s+)?|no\s+)"
-    r"(?:sensitive|confidential|ssn|salary|payroll|ledger|secret)\b",
+_BENIGN_NON_SENSITIVE_RE = re.compile(
+    r"\b(?:non[-\s]?sensitive|without\s+(?:any\s+)?sensitive\s+(?:data|content|info(?:rmation)?))\b",
     re.I,
 )
 
@@ -54,26 +56,64 @@ def infer_scope(tool_key: str, operation: str, payload: dict[str, Any]) -> str:
     """Infer policy scope from tool/operation/payload (email is internal vs external)."""
     if tool_key != "email" or operation != "send":
         return "*"
-    recipient = str(payload.get("recipient") or payload.get("to") or "").strip().lower()
-    if not recipient:
+
+    raw_values: list[str] = []
+    for field in ("recipient", "to", "cc", "bcc"):
+        val = payload.get(field)
+        if val is None or val == "":
+            continue
+        if isinstance(val, str):
+            raw_values.append(val)
+        elif isinstance(val, (list, tuple)):
+            for item in val:
+                if not isinstance(item, str):
+                    return "external"
+                if item.strip():
+                    raw_values.append(item)
+        else:
+            return "external"
+
+    if not raw_values:
         return "external"
-    domain = recipient.rsplit("@", 1)[-1].strip("<> \t") if "@" in recipient else ""
-    if domain in {"startup.internal", "internal.local", "agentguard.local"}:
-        return "internal"
-    return "external"
+
+    parsed = email.utils.getaddresses(raw_values)
+    if not parsed:
+        return "external"
+
+    for _display, addr in parsed:
+        cleaned = addr.strip().lower()
+        if not cleaned or cleaned.count("@") != 1 or any(ch.isspace() for ch in cleaned):
+            return "external"
+        local, domain = cleaned.split("@", 1)
+        if not local or domain not in INTERNAL_EMAIL_DOMAINS:
+            return "external"
+
+    return "internal"
+
+
+def _iter_string_leaves(value: Any):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            if isinstance(k, str):
+                yield k
+            yield from _iter_string_leaves(v)
+    elif isinstance(value, (list, tuple, set)):
+        for item in value:
+            yield from _iter_string_leaves(item)
 
 
 def has_sensitive_marker(payload: dict[str, Any]) -> bool:
     """Return True when payload explicitly or textually marks content as sensitive."""
     if bool(payload.get("contains_sensitive")):
         return True
-    for key in ("subject", "body", "content", "message", "text"):
-        value = payload.get(key)
-        if isinstance(value, str):
-            # Ignore reassuring negations such as "non-sensitive" or "without sensitive data".
-            stripped = _NEGATED_SENSITIVE_RE.sub("", value)
-            if SENSITIVE_BODY_RE.search(stripped):
-                return True
+    for text in _iter_string_leaves(payload):
+        # Allow explicit benign phrasing ("non-sensitive", "without sensitive data/content")
+        # while catching all other sensitive terms and negations like "no ssn".
+        cleaned = _BENIGN_NON_SENSITIVE_RE.sub("", text)
+        if SENSITIVE_BODY_RE.search(cleaned):
+            return True
     return False
 
 

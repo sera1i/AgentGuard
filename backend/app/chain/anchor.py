@@ -27,6 +27,7 @@ def anchor_pending_records(
             .where(ChainRecord.status == "PENDING")
             .order_by(ChainRecord.created_at.asc())
             .limit(limit)
+            .with_for_update(skip_locked=True)
         )
     )
     if not rows:
@@ -39,6 +40,20 @@ def anchor_pending_records(
         client = EVMAnchorClient(cfg)
         for rec in rows:
             try:
+                chain_hash, chain_ts, exists = client.get_record(rec.record_id_hex)
+                if exists:
+                    if chain_hash.lower() != rec.payload_hash_hex.lower():
+                        raise RuntimeError("On-chain hash mismatch for existing recordId")
+                    rec.status = "CONFIRMED"
+                    rec.on_chain_timestamp = chain_ts
+                    rec.contract_address = client.contract_address
+                    rec.last_error = None
+                    rec.attempts += 1
+                    rec.confirmed_at = rec.confirmed_at or datetime.now(UTC)
+                    confirmed += 1
+                    db.commit()
+                    continue
+
                 result = client.anchor(rec.record_id_hex, rec.payload_hash_hex)
                 rec.status = "CONFIRMED"
                 rec.tx_hash = result.tx_hash
@@ -54,7 +69,7 @@ def anchor_pending_records(
                 rec.last_error = str(exc)[:1000]
                 rec.attempts += 1
                 failed += 1
-        db.commit()
+            db.commit()
         return {"processed": len(rows), "confirmed": confirmed, "failed": failed}
 
     # tester mode (local verifiable without real chain)

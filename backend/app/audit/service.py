@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.chain.anchor import anchor_pending_records
+from app.chain.evm import EVMAnchorClient
 from app.chain.hashing import compute_permission_change_hash, compute_request_log_hash
 from app.config import get_settings
 from app.db.models import ChainRecord, PermissionChange, RequestLog
@@ -262,25 +263,58 @@ def verify_record(db: Session, *, record_type: str, target_id: UUID) -> dict[str
     if computed_hash is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Target record not found")
 
-    # Auto-confirm in local tester mode (no real RPC): deterministic local "on-chain" verification.
-    # Records queued by the simulated RPC-outage demo must stay PENDING until an explicit retry.
+    # Read-only verification: never mutate ChainRecord state during GET /verify.
     simulated_outage = (record.last_error or "").startswith("Simulated RPC outage")
-    if settings.eth_mode == "tester" and record.status != "FAILED" and not simulated_outage:
-        record.status = "CONFIRMED"
-        record.contract_address = record.contract_address or (
-            settings.eth_contract_address or "0x" + "11" * 20
-        )
-        record.tx_hash = record.tx_hash or ("0x" + "ab" * 32)
-        record.block_number = record.block_number or 1
-        record.on_chain_timestamp = record.on_chain_timestamp or int(record.created_at.timestamp())
-        record.attempts = max(record.attempts, 1)
-        db.commit()
-        db.refresh(record)
+    effective_status = record.status
+    effective_contract = record.contract_address or settings.eth_contract_address
+    effective_tx_hash = record.tx_hash
+    effective_ts = record.on_chain_timestamp
+    on_chain_hash: str | None = record.payload_hash_hex
+    reason = record.last_error
 
-    on_chain_hash = record.payload_hash_hex
-    verified = record.status == "CONFIRMED" and computed_hash.lower() == on_chain_hash.lower()
+    if settings.eth_mode == "rpc":
+        try:
+            client = EVMAnchorClient(settings)
+            chain_hash, chain_ts, exists = client.get_record(record.record_id_hex)
+        except Exception as exc:
+            return {
+                "record_type": record.record_type,
+                "target_id": str(target_id),
+                "request_id": extra.get("request_id") if extra else None,
+                "permission_change_id": extra.get("permission_change_id") if extra else None,
+                "verified": False,
+                "status": "RPC_ERROR",
+                "computed_hash": computed_hash,
+                "on_chain_hash": None,
+                "tx_hash": effective_tx_hash,
+                "on_chain_timestamp": effective_ts,
+                "contract_address": effective_contract,
+                "reason": str(exc)[:300],
+            }
+        if not exists:
+            effective_status = (
+                record.status if record.status in {"PENDING", "FAILED"} else "UNANCHORED"
+            )
+            on_chain_hash = None
+        else:
+            effective_status = "CONFIRMED"
+            on_chain_hash = chain_hash
+            effective_ts = chain_ts
+    elif settings.eth_mode == "tester" and record.status != "FAILED" and not simulated_outage:
+        effective_status = "CONFIRMED"
+        effective_contract = effective_contract or ("0x" + "11" * 20)
+        effective_tx_hash = effective_tx_hash or ("0x" + "ab" * 32)
+        effective_ts = effective_ts or int(record.created_at.timestamp())
+
+    verified = (
+        effective_status == "CONFIRMED"
+        and on_chain_hash is not None
+        and computed_hash.lower() == on_chain_hash.lower()
+    )
     verify_status = (
-        "VERIFIED" if verified else ("MISMATCH" if record.status == "CONFIRMED" else record.status)
+        "VERIFIED"
+        if verified
+        else ("MISMATCH" if effective_status == "CONFIRMED" else effective_status)
     )
 
     out = {
@@ -291,10 +325,10 @@ def verify_record(db: Session, *, record_type: str, target_id: UUID) -> dict[str
         "verified": verified,
         "status": verify_status,
         "computed_hash": computed_hash,
-        "on_chain_hash": on_chain_hash if record.status == "CONFIRMED" else None,
-        "tx_hash": record.tx_hash,
-        "on_chain_timestamp": record.on_chain_timestamp,
-        "contract_address": record.contract_address or settings.eth_contract_address,
-        "reason": record.last_error,
+        "on_chain_hash": on_chain_hash if effective_status == "CONFIRMED" else None,
+        "tx_hash": effective_tx_hash,
+        "on_chain_timestamp": effective_ts,
+        "contract_address": effective_contract,
+        "reason": reason,
     }
     return out

@@ -73,6 +73,7 @@ class Settings(BaseSettings):
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, v: Any) -> list[str]:
+        origins: list[str]
         if isinstance(v, str):
             raw = v.strip()
             if not raw:
@@ -81,12 +82,20 @@ class Settings(BaseSettings):
                 import json
 
                 parsed = json.loads(raw)
-                if isinstance(parsed, list):
-                    return [str(item).strip() for item in parsed if str(item).strip()]
-            return [origin.strip() for origin in raw.split(",") if origin.strip()]
-        if isinstance(v, list):
-            return [str(item).strip() for item in v if str(item).strip()]
-        raise ValueError("CORS_ORIGINS must be a comma-separated string or list of origins")
+                if not isinstance(parsed, list):
+                    raise ValueError("CORS_ORIGINS JSON must be a list of origins")
+                origins = [str(item).strip() for item in parsed if str(item).strip()]
+            else:
+                origins = [origin.strip() for origin in raw.split(",") if origin.strip()]
+        elif isinstance(v, list):
+            origins = [str(item).strip() for item in v if str(item).strip()]
+        else:
+            raise ValueError("CORS_ORIGINS must be a comma-separated string or list of origins")
+
+        for origin in origins:
+            if origin == "*" or origin.lower() == "null":
+                raise ValueError("CORS_ORIGINS must not contain wildcard '*' or 'null'")
+        return origins
 
 
 @lru_cache

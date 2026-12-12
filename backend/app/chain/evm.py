@@ -81,7 +81,7 @@ class EVMAnchorClient:
         fn = self.contract.functions.recordHash(
             self._to_bytes32(record_id_hex), self._to_bytes32(payload_hash_hex)
         )
-        nonce = self.w3.eth.get_transaction_count(self.account.address)
+        nonce = self.w3.eth.get_transaction_count(self.account.address, "pending")
         tx = fn.build_transaction(
             {
                 "from": self.account.address,
@@ -93,12 +93,24 @@ class EVMAnchorClient:
         )
         signed = self.account.sign_transaction(tx)
         tx_hash = self.w3.eth.send_raw_transaction(signed.raw_transaction)
-        receipt = self.w3.eth.wait_for_transaction_receipt(tx_hash, timeout=120)
+        tx_hash_hex = "0x" + bytes(tx_hash).hex() if not isinstance(tx_hash, str) else tx_hash
+        try:
+            receipt = self.w3.eth.wait_for_transaction_receipt(tx_hash, timeout=120)
+        except Exception as exc:
+            chain_hash, chain_ts, exists = self.get_record(record_id_hex)
+            if exists and chain_hash.lower() == payload_hash_hex.lower():
+                return AnchorResult(
+                    tx_hash=tx_hash_hex,
+                    block_number=None,
+                    on_chain_timestamp=chain_ts,
+                    contract_address=self.contract_address,
+                )
+            raise RuntimeError(f"Anchor receipt wait failed for {tx_hash_hex}: {exc}") from exc
         if int(receipt.get("status", 0)) != 1:
-            raise RuntimeError(f"Anchor transaction reverted: {tx_hash.hex()}")
+            raise RuntimeError(f"Anchor transaction reverted: {tx_hash_hex}")
         block = self.w3.eth.get_block(receipt["blockNumber"])
         return AnchorResult(
-            tx_hash="0x" + bytes(tx_hash).hex() if not isinstance(tx_hash, str) else tx_hash,
+            tx_hash=tx_hash_hex,
             block_number=int(receipt["blockNumber"]),
             on_chain_timestamp=int(block.get("timestamp", 0)),
             contract_address=self.contract_address,

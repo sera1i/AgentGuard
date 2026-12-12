@@ -133,8 +133,13 @@ input[type="checkbox"] { width: 20px; height: 45px; min-height: 45px; margin: 0;
 .steep-mist-card { background: var(--color-mist-gray); border-radius: 24px; padding: 28px 24px; border: none; }
 .steep-peach-card { background: var(--color-blush-peach); color: var(--color-sienna-brown); border-radius: 24px; padding: 40px; border: none; }
 .steep-artifact { background: var(--color-paper-white); border-radius: 20px; padding: 18px 20px; box-shadow: var(--shadow-subtle-3); text-align: left; }
-.hero-steep { max-width: 1200px; margin: 0 auto; padding: 64px 24px 80px; text-align: center; }
+.hero-steep { max-width: 1200px; margin: 0 auto; padding: 64px 24px 80px; text-align: center; will-change: transform; }
 .hero-steep h1 { font-family: var(--font-signifier); font-weight: 400; font-size: clamp(44px, 6vw, 84px); line-height: 1.15; letter-spacing: -0.025em; color: var(--color-ink-black); margin: 0 auto 20px; max-width: 900px; }
+.hero-steep h1 .line { overflow: hidden; padding-bottom: 0.08em; }
+.landing.gsap-ready .hero-steep h1,
+.landing.gsap-ready .hero-steep .hero-lead,
+.landing.gsap-ready .hero-steep .hero-actions,
+.landing.gsap-ready .hero-artifacts-grid .steep-artifact { animation: none; }
 .hero-steep .hero-lead { font-size: 18px; color: var(--color-slate-gray); max-width: 600px; margin: 0 auto 28px; line-height: 1.45; }
 .hero-steep .hero-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 48px; }
 .hero-artifacts-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; margin-top: 16px; }
@@ -187,7 +192,7 @@ input[type="checkbox"] { width: 20px; height: 45px; min-height: 45px; margin: 0;
 
 .landing-header {
   position: sticky; top: 0; z-index: 20;
-  transition: background-color 220ms ease, backdrop-filter 220ms ease, border-color 220ms ease;
+  transition: background-color 220ms ease, border-color 220ms ease;
   border-bottom: 1px solid transparent;
 }
 .landing-header.is-scrolled {
@@ -229,16 +234,21 @@ input[type="checkbox"] { width: 20px; height: 45px; min-height: 45px; margin: 0;
   top: 0;
   left: 0;
   height: 2.5px;
-  width: 0%;
+  width: 100%;
   background: var(--color-ink-black);
   z-index: 50;
-  transition: width 80ms linear;
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
   pointer-events: none;
 }
 
 .steep-float-1 { animation: steepFloat 5.2s ease-in-out infinite; }
 .steep-float-2 { animation: steepFloat 6.0s ease-in-out 0.6s infinite; }
 .steep-float-3 { animation: steepFloat 5.6s ease-in-out 1.2s infinite; }
+.landing.gsap-ready .steep-float-1,
+.landing.gsap-ready .steep-float-2,
+.landing.gsap-ready .steep-float-3 { animation: none; }
 
 .steep-sparkline {
   stroke-dasharray: 260;
@@ -247,15 +257,23 @@ input[type="checkbox"] { width: 20px; height: 45px; min-height: 45px; margin: 0;
 }
 
 .steep-live-dot {
+  position: relative;
   width: 8px; height: 8px; border-radius: 9999px;
   background: #17191c; display: inline-block;
-  box-shadow: 0 0 0 0 rgba(23, 25, 28, 0.35);
+}
+.steep-live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(23, 25, 28, 0.35);
   animation: steepDotPing 2s ease-out infinite;
+  pointer-events: none;
 }
 @keyframes steepDotPing {
-  0% { box-shadow: 0 0 0 0 rgba(23, 25, 28, 0.35); }
-  70% { box-shadow: 0 0 0 8px rgba(23, 25, 28, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(23, 25, 28, 0); }
+  0% { transform: scale(1); opacity: 0.7; }
+  70% { transform: scale(2.8); opacity: 0; }
+  100% { transform: scale(1); opacity: 0; }
 }
 
 .steep-artifact-row {
@@ -465,6 +483,26 @@ pre.payload { margin: 0; padding: 14px; background: #fbfaf9; border: 1px solid #
   .hero-lead { font-size: 17px; }
   .login-panel { padding: 24px; }
   .landing-cta { align-items: flex-start; }
+  .table-wrap, .card-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}
+@media (max-width: 900px) and (min-width: 641px) {
+  .hero-steep { padding: 48px 24px 60px; }
+  .hero-artifacts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-artifacts-grid .steep-artifact:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .hero-steep { padding: 36px 16px 48px; }
+  .hero-steep h1 { font-size: clamp(32px, 9.2vw, 44px); }
+  .hero-steep .hero-lead { font-size: 16px; margin-bottom: 22px; }
+  .hero-steep .hero-actions { flex-direction: column; align-items: stretch; margin-bottom: 32px; }
+  .hero-steep .hero-actions .btn { width: 100%; }
+  .kv { grid-template-columns: 1fr; gap: 4px; }
+  .landing-cta { padding-top: 40px; padding-bottom: 48px; }
+  .landing-footer-inner { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 480px) {
+  .landing-header .brand-sub { display: none; }
+  .landing-header .btn { padding: 8px 14px; font-size: 14px; min-height: 40px; }
 }
 
 /* ============ STEEP MOTION & ANIMATIONS ============ */
@@ -484,7 +522,7 @@ pre.payload { margin: 0; padding: 14px; background: #fbfaf9; border: 1px solid #
 }
 .hero-artifacts-grid .steep-artifact {
   animation: steepFadeUp 560ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
-  transition: transform 200ms ease, box-shadow 200ms ease;
+  transition: transform 200ms ease;
 }
 .hero-artifacts-grid .steep-artifact:nth-child(2) { animation-delay: 240ms; }
 .hero-artifacts-grid .steep-artifact:nth-child(3) { animation-delay: 300ms; }
@@ -517,7 +555,7 @@ pre.payload { margin: 0; padding: 14px; background: #fbfaf9; border: 1px solid #
 }
 
 .card, .stat-card, .alert-card, .panel-card {
-  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+  transition: transform 200ms ease, border-color 200ms ease;
 }
 
 .stat-card:hover, .alert-card:hover {

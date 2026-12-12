@@ -45,15 +45,19 @@ def evaluate_policy(
     payload: dict[str, Any],
 ) -> DecisionResult:
     """Evaluate deterministic policy. BLOCK/HOLD/ALLOW only from rules, never from AI."""
-    tool = db.scalar(select(Tool).where(Tool.key == tool_key))
     scope = infer_scope(tool_key, operation, payload)
+
+    if not agent.is_active:
+        return DecisionResult("BLOCK", f"Agent '{agent.slug}' is disabled", scope, None)
+
+    tool = db.scalar(select(Tool).where(Tool.key == tool_key))
 
     if tool is None or not tool.is_active:
         return DecisionResult(
             "BLOCK", f"Tool '{tool_key}' is not registered or inactive", scope, None
         )
 
-    if operation not in tool.operations and operation != "*":
+    if operation not in tool.operations:
         return DecisionResult(
             "BLOCK",
             f"Operation '{operation}' is not supported by tool '{tool_key}'",
