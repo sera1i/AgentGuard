@@ -604,3 +604,20 @@ input:hover, select:hover, textarea:hover {
     transform: none;
   }
 }
+
+/* ============ COMPLIANCE & AI TRANSPARENCY MODAL ============ */
+.compliance-backdrop {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(23, 25, 28, 0.38);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  animation: steepFadeUp 200ms ease both;
+}
+.compliance-modal {
+  background: var(--color-paper-white); color: var(--color-ink-black);
+  border-radius: 24px; max-width: 640px; width: 100%; max-height: 85vh; overflow: auto;
+  padding: 28px; box-shadow: var(--shadow-subtle-2); border: 1px solid var(--line);
+}
+.compliance-modal h2 { margin: 0 0 8px; font-family: var(--font-signifier); font-weight: 400; font-size: 28px; }
+.compliance-modal h3 { margin: 18px 0 6px; font-size: 15px; font-weight: 600; color: var(--color-ink-black); }
+.compliance-modal p, .compliance-modal li { font-size: 14px; color: var(--color-slate-gray); line-height: 1.6; }
+.compliance-modal ul { margin: 6px 0 0; padding-left: 18px; }

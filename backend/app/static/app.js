@@ -91,7 +91,41 @@ function bindShell() {
   const mt = el('menuToggle'); if (mt) mt.addEventListener('click', ()=>{ document.querySelector('.sidebar').classList.toggle('open'); mt.setAttribute('aria-expanded', document.querySelector('.sidebar').classList.contains('open')?'true':'false'); });
 }
 
-async function renderLanding() {
+async function openComplianceModal() {
+  if (document.getElementById('complianceModal')) return;
+  const wrap = document.createElement('div');
+  wrap.id = 'complianceModal';
+  wrap.className = 'compliance-backdrop';
+  wrap.setAttribute('role', 'dialog');
+  wrap.setAttribute('aria-modal', 'true');
+  wrap.setAttribute('aria-labelledby', 'complianceTitle');
+  wrap.innerHTML = `
+    <div class="compliance-modal">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+        <div>
+          <p class="eyebrow" style="margin-bottom:6px;"><span class="eyebrow-dot"></span>India-first DPDP &amp; CERT-In</p>
+          <h2 id="complianceTitle">Privacy &amp; AI Governance</h2>
+        </div>
+        <button type="button" class="btn btn-secondary" id="closeComplianceBtn" style="min-height:45px;padding:6px 16px;font-size:13px;">Close</button>
+      </div>
+      <h3>1. Privacy &amp; Off-Chain Data Protection</h3>
+      <p>Personal data and full request payloads stay off-chain in PostgreSQL. Passwords and agent credentials are hashed with Argon2id. Only SHA-256 hashes, record IDs, and timestamps are anchored on-chain.</p>
+      <h3>2. AI Transparency &amp; Human Oversight</h3>
+      <p>The AI Investigator provides advisory explanations for blocked or held requests only. It never overrides deterministic policy rules and does not train on user data. External actions require explicit administrator approval.</p>
+      <h3>3. Retention, Incident SLA &amp; Grievance Contact</h3>
+      <ul>
+        <li>Audit logs are structured for 180-day retention (CERT-In Directions, 2022).</li>
+        <li>Security incidents follow a 6-hour escalation &amp; containment workflow (agent disable + key rotation).</li>
+        <li>Grievance &amp; security contact: <span class="mono">security@agentguard.local</span></li>
+      </ul>
+    </div>`;
+  document.body.appendChild(wrap);
+  const close = () => wrap.remove();
+  document.getElementById('closeComplianceBtn')?.addEventListener('click', close);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+}
+
+function renderLanding() {
   document.body.dataset.theme = 'dark';
   const authed = !!state.token;
   const ctaHref = authed ? '/overview' : '/login';
@@ -220,9 +254,11 @@ async function renderLanding() {
       <div class="landing-footer-inner">
         <span class="footer-brand" style="color: var(--color-ink-black);">AgentGuard</span>
         <span class="footer-note">Deterministic rules. Human approval. Tamper-evident proof.</span>
+        <button type="button" class="btn btn-secondary" data-open-compliance style="min-height: 45px; padding: 6px 16px; font-size: 13px;">Privacy &amp; AI Governance</button>
       </div>
     </footer>
   </div>`;
+  document.querySelectorAll('[data-open-compliance]').forEach(b => b.addEventListener('click', openComplianceModal));
   document.querySelectorAll('[data-landing-nav="login"]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); navigate(a.getAttribute('href') || '/login'); }));
   document.querySelectorAll('[data-landing-nav="home"]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); navigate('/'); }));
   const hdr = document.querySelector('.landing-header');
