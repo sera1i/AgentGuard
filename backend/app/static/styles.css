@@ -622,17 +622,26 @@ input:hover, select:hover, textarea:hover {
 .compliance-modal p, .compliance-modal li { font-size: 14px; color: var(--color-slate-gray); line-height: 1.6; }
 .compliance-modal ul { margin: 6px 0 0; padding-left: 18px; }
 
-/* ============ GLASSY TRANSPARENT SURFACES (USER REQUESTED) ============ */
-html, body, .landing, .app, .main, .login-page {
-  background:
-    radial-gradient(circle at 14% 12%, rgba(251, 225, 209, 0.55), transparent 44%),
-    radial-gradient(circle at 86% 18%, rgba(23, 25, 28, 0.05), transparent 42%),
-    radial-gradient(circle at 50% 85%, rgba(251, 225, 209, 0.35), transparent 48%),
-    var(--color-paper-white) !important;
-  background-attachment: fixed !important;
+/* ============ TOPO CANVAS + GLASSY TRANSPARENT SURFACES ============ */
+#topoCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
 }
 
-.landing-paper {
+#app {
+  position: relative;
+  z-index: 1;
+}
+
+html, body {
+  background: var(--color-paper-white) !important;
+}
+
+.landing, .app, .main, .login-page, .landing-paper {
   background: transparent !important;
 }
 
@@ -648,21 +657,4 @@ html, body, .landing, .app, .main, .login-page {
   backdrop-filter: blur(16px) saturate(135%);
   -webkit-backdrop-filter: blur(16px) saturate(135%);
   border: 1px solid rgba(93, 42, 26, 0.12) !important;
-}
-
-/* ============ ANIMATED TOPOGRAPHIC BACKGROUND CANVAS ============ */
-#topoCanvas {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 0;
-  pointer-events: none;
-  display: block;
-}
-
-.landing, .app, .login-page {
-  position: relative;
-  z-index: 1;
-  background: transparent !important;
 }
