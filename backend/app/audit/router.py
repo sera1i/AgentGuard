@@ -9,11 +9,13 @@ from sqlalchemy.orm import Session
 from app.audit.schemas import (
     AuditLogListResponse,
     ChainStatusResponse,
+    ComplianceSummaryResponse,
     PermissionChangeListResponse,
     VerifyResponse,
 )
 from app.audit.service import (
     get_chain_status,
+    get_compliance_summary,
     list_permission_changes,
     list_request_logs,
     retry_failed_chain_records,
@@ -92,3 +94,11 @@ def post_chain_retry(
     db: Annotated[Session, Depends(get_db)],
 ) -> dict:
     return retry_failed_chain_records(db)
+
+
+@router.get("/compliance-summary", response_model=ComplianceSummaryResponse)
+def get_compliance_summary_route(
+    _: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> ComplianceSummaryResponse:
+    return ComplianceSummaryResponse(**get_compliance_summary(db))

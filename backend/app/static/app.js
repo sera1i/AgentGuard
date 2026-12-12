@@ -339,13 +339,14 @@ function pageShell(title, subtitle, actions='', body='') {
 }
 
 async function renderOverview() {
-  const [agentsR, toolsR, logsR, approvals, alerts, chain] = await Promise.all([
+  const [agentsR, toolsR, logsR, approvals, alerts, chain, compliance] = await Promise.all([
     api('/agents').catch(()=>({items:[]})),
     api('/tools').catch(()=>({items:[]})),
     api('/audit/logs?limit=20').catch(()=>({items:[]})),
     api('/approvals?status=PENDING').catch(()=>({items:[]})),
     api('/alerts?acknowledged=false').catch(()=>({items:[]})),
     api('/audit/chain/status').catch(()=>({})),
+    api('/audit/compliance-summary').catch(()=>({})),
   ]);
   const agents = agentsR.items || agentsR || [];
   const tools = toolsR.items || toolsR || [];
@@ -387,12 +388,14 @@ async function renderOverview() {
       </div>
 
       <div class="card card-pad">
-        <h2 class="card-title">Security model</h2>
+        <h2 class="card-title">Security model & compliance</h2>
         <div class="kv">
           <div class="k">Policy engine</div><div>Deterministic rules (default deny)</div>
-          <div class="k">AI investigator</div><div>Advisory explanation for BLOCK/HOLD only</div>
+          <div class="k">AI investigator</div><div>Advisory only (override: ${compliance.llm_override_allowed ? 'yes' : 'disabled'})</div>
           <div class="k">Audit hash</div><div class="mono">SHA-256 canonical request record</div>
-          <div class="k">Anchoring</div><div>Ethereum/Sepolia hash record (or local test chain)</div>
+          <div class="k">Anchoring</div><div>Ethereum/Sepolia (${esc(compliance.chain_mode || 'tester')}, PII on-chain: ${compliance.on_chain_pii_stored ? 'yes' : 'none'})</div>
+          <div class="k">Log retention</div><div>${esc(compliance.retention_days_target ?? 180)} days (CERT-In) · ${esc(compliance.incident_reporting_hours ?? 6)}h incident SLA</div>
+          <div class="k">Credentials</div><div>${esc(compliance.password_and_key_hashing || 'Argon2id')} hashed (DPDP-aligned)</div>
         </div>
         <div class="section">
           <h2 class="card-title">Alerts</h2>

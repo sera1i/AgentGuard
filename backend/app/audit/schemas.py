@@ -60,3 +60,16 @@ class ChainStatusResponse(BaseModel):
     confirmed_count: int
     failed_count: int
     total_count: int
+
+
+class ComplianceSummaryResponse(BaseModel):
+    framework: str
+    retention_days_target: int
+    incident_reporting_hours: int
+    on_chain_pii_stored: bool
+    llm_override_allowed: bool
+    password_and_key_hashing: str
+    ai_mode: str
+    chain_mode: str
+    total_request_logs: int
+    total_chain_records: int

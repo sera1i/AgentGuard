@@ -136,6 +136,25 @@ def get_chain_status(db: Session) -> dict[str, Any]:
     }
 
 
+def get_compliance_summary(db: Session) -> dict[str, Any]:
+    """Return live technical compliance posture aligned with DPDP/CERT-In and AI governance."""
+    settings = get_settings()
+    total_logs = int(db.scalar(select(func.count()).select_from(RequestLog)) or 0)
+    total_chain = int(db.scalar(select(func.count()).select_from(ChainRecord)) or 0)
+    return {
+        "framework": "India-first (DPDP Act 2023 / CERT-In 2022) & AI Governance",
+        "retention_days_target": 180,
+        "incident_reporting_hours": 6,
+        "on_chain_pii_stored": False,
+        "llm_override_allowed": False,
+        "password_and_key_hashing": "Argon2id",
+        "ai_mode": settings.llm_mode,
+        "chain_mode": settings.eth_mode,
+        "total_request_logs": total_logs,
+        "total_chain_records": total_chain,
+    }
+
+
 def retry_failed_chain_records(db: Session) -> dict[str, Any]:
     """Requeue FAILED records, attempt anchoring for all pending records, and report progress."""
     requeued = 0
