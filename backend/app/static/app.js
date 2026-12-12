@@ -76,7 +76,7 @@ function layout(active, content) {
 
 function bindShell() {
   document.querySelectorAll('[data-route]').forEach(a=>a.addEventListener('click', (e)=>{ e.preventDefault(); navigate('/'+a.dataset.route); }));
-  const lb = el('logoutBtn'); if (lb) lb.addEventListener('click', async ()=>{ setAuth('',null); history.pushState({},'', '/login'); await render(); });
+  const lb = el('logoutBtn'); if (lb) lb.addEventListener('click', async ()=>{ setAuth('',null); history.pushState({},'', '/'); await render(); });
   const mt = el('menuToggle'); if (mt) mt.addEventListener('click', ()=>{ document.querySelector('.sidebar').classList.toggle('open'); mt.setAttribute('aria-expanded', document.querySelector('.sidebar').classList.contains('open')?'true':'false'); });
 }
 
@@ -88,131 +88,123 @@ async function renderLanding() {
   const signInLabel = authed ? 'Open console' : 'Sign in';
   (el('app') || document.body).innerHTML = `
   <div class="landing">
-    <div class="landing-aurora" aria-hidden="true">
-      <div class="aurora-glow aurora-glow-a"></div>
-      <div class="aurora-glow aurora-glow-b"></div>
-      <div class="aurora-grid"></div>
-    </div>
     <header class="landing-header">
-      <a class="brand brand-on-dark" href="/" data-landing-nav="home" aria-label="AgentGuard home">
-        <div class="brand-mark brand-mark-glow">AG</div>
+      <a class="brand" href="/" data-landing-nav="home" aria-label="AgentGuard home">
+        <div class="brand-mark">AG</div>
         <div>
           <div class="brand-name">AgentGuard</div>
-          <div class="brand-sub">Control plane for AI agents</div>
+          <div class="brand-sub">Security gateway for AI agents</div>
         </div>
       </a>
       <nav class="landing-nav" aria-label="Landing">
         <a class="landing-nav-link" href="#features">Capabilities</a>
-        <a class="landing-nav-link" href="#how-it-works">Flow</a>
-        <a class="btn btn-ghost-dark" href="${ctaHref}" data-landing-nav="login">${signInLabel}</a>
+        <a class="landing-nav-link" href="#how-it-works">Architecture</a>
+        <a class="landing-nav-link" href="${ctaHref}" data-landing-nav="login">${signInLabel}</a>
+        <a class="btn btn-primary" href="${ctaHref}" data-landing-nav="login">${ctaLabel}</a>
       </nav>
     </header>
 
     <main>
-      <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-copy">
-          <p class="eyebrow eyebrow-dark"><span class="eyebrow-dot"></span>Policy before execution</p>
-          <h1 id="hero-title">Let agents work.<br><span class="hero-highlight">Keep the risk contained.</span></h1>
-          <p class="hero-lead">AgentGuard sits between your AI agents and real tools. Every action is checked by rules, paused for a human when needed, and recorded with proof you can verify.</p>
-          <div class="hero-actions">
-            <a class="btn btn-primary-dark" href="${ctaHref}" data-landing-nav="login">${ctaLabel}</a>
-            <a class="btn btn-ghost-dark" href="#how-it-works">See the flow</a>
-          </div>
-          <div class="hero-meta">
-            <span class="meta-item"><span class="meta-check" aria-hidden="true">✓</span>Decisions under 1 second</span>
-            <span class="meta-item"><span class="meta-check" aria-hidden="true">✓</span>Human approval gate</span>
-            <span class="meta-item"><span class="meta-check" aria-hidden="true">✓</span>Tamper-evident audit</span>
-          </div>
+      <section class="hero-steep" aria-labelledby="hero-title">
+        <h1 id="hero-title">Govern AI agents <em>without guesswork.</em></h1>
+        <p class="hero-lead">AgentGuard sits between your AI agents and internal tools. Every request is evaluated by fixed rules in under a second, held for human approval when needed, and anchored on-chain.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="${ctaHref}" data-landing-nav="login">${ctaLabel}</a>
+          <a class="btn btn-secondary" href="#how-it-works">Explore architecture →</a>
         </div>
-        <div class="hero-panel" aria-label="Example decision">
-          <div class="panel-card panel-card-dark">
-            <div class="panel-head">
-              <div class="panel-head-left">
-                <span class="panel-dot"></span>
-                <span class="panel-title">Live decision</span>
-              </div>
-              <span class="badge badge-hold">HOLD</span>
-            </div>
-            <div class="panel-kv">
-              <div class="k">Agent</div><div class="v mono">support_agent</div>
-              <div class="k">Tool</div><div class="v mono">email.send</div>
-              <div class="k">Scope</div><div class="v"><span class="scope-pill scope-external">external</span></div>
-              <div class="k">Reason</div><div class="v">Outbound action needs human review before execution.</div>
-            </div>
-            <div class="panel-trace">
-              <div class="trace-step"><span class="trace-num">1</span><span class="trace-label">Request intercepted</span><span class="trace-state state-done">done</span></div>
-              <div class="trace-step"><span class="trace-num trace-num-active">2</span><span class="trace-label">Policy rule evaluated</span><span class="trace-state state-hold">hold</span></div>
-              <div class="trace-step"><span class="trace-num">3</span><span class="trace-label">AI note generated</span><span class="trace-state state-done">advisory</span></div>
-              <div class="trace-step"><span class="trace-num">4</span><span class="trace-label">Audit hash anchored</span><span class="trace-state state-done">verified</span></div>
+
+        <div class="hero-artifacts-grid" aria-label="Product UI artifacts">
+          <div class="steep-artifact">
+            <div class="small" style="color: var(--color-ash-gray); margin-bottom: 8px;">Policy decisions</div>
+            <div style="font-size: 20px; font-weight: 500; color: var(--color-ink-black); margin-bottom: 12px;">0.4 ms <span style="font-size: 14px; font-weight: 400; color: var(--color-slate-gray);">median rule latency</span></div>
+            <div class="panel-kv" style="font-size: 13px;">
+              <div class="k">customer_db.read</div><div class="v"><span class="badge badge-allow">ALLOW</span></div>
+              <div class="k">finance_records.read</div><div class="v"><span class="badge badge-block">BLOCK</span></div>
+              <div class="k">email.send (ext)</div><div class="v"><span class="badge badge-hold">HOLD</span></div>
             </div>
           </div>
-          <p class="panel-caption">The model can explain. It cannot override the rule.</p>
+
+          <div class="steep-artifact">
+            <div class="small" style="color: var(--color-ash-gray); margin-bottom: 8px;">Held action gate</div>
+            <div style="font-size: 16px; font-weight: 500; color: var(--color-ink-black); margin-bottom: 6px;">support_agent → email.send</div>
+            <p class="small" style="color: var(--color-slate-gray); margin: 0 0 12px;">External recipient detected. Payload frozen until administrator approval.</p>
+            <div style="display: flex; gap: 8px;">
+              <span class="btn btn-primary" style="min-height: 32px; padding: 4px 14px; font-size: 13px; pointer-events: none;">Approve</span>
+              <span class="btn btn-secondary" style="min-height: 32px; padding: 4px 14px; font-size: 13px; pointer-events: none;">Reject</span>
+            </div>
+          </div>
+
+          <div class="steep-artifact">
+            <div class="small" style="color: var(--color-ash-gray); margin-bottom: 8px;">On-chain verification</div>
+            <div style="font-size: 20px; font-weight: 500; color: var(--color-ink-black); margin-bottom: 6px;">100% <span style="font-size: 14px; font-weight: 400; color: var(--color-slate-gray);">tamper-evident</span></div>
+            <p class="small mono" style="color: var(--color-slate-gray); margin: 0;">SHA-256 → AgentGuardAudit.sol</p>
+          </div>
         </div>
       </section>
 
-      <section class="landing-paper" id="features" aria-labelledby="features-title">
+      <section class="landing-paper" id="features" aria-labelledby="features-title" style="background: var(--color-fog-white);">
         <div class="landing-section">
           <div class="section-head">
-            <p class="eyebrow"><span class="eyebrow-dot eyebrow-dot-light"></span>Capabilities</p>
-            <h2 id="features-title">Built for real agent risk.</h2>
-            <p class="section-lead">Simple controls, clear outcomes, and proof for every decision.</p>
+            <p class="eyebrow"><span class="eyebrow-dot"></span>Capabilities</p>
+            <h2 id="features-title" style="font-family: var(--font-signifier); font-weight: 400;">Built for real agent risk.</h2>
+            <p class="section-lead" style="color: var(--color-slate-gray);">Quiet, deterministic controls with tamper-evident proof for every tool call.</p>
           </div>
           <div class="feature-grid">
-            <article class="feature-card">
-              <div class="feature-icon feature-icon-violet">01</div>
-              <h3>Rules, not vibes</h3>
-              <p>Every request is resolved as <strong>ALLOW</strong>, <strong>HOLD</strong>, or <strong>BLOCK</strong> by deterministic policy. No prompt can talk its way past a rule.</p>
+            <article class="steep-mist-card">
+              <div class="muted small">01 · Policy</div>
+              <h3>Default-deny rules</h3>
+              <p>Every request resolves to <strong>ALLOW</strong>, <strong>HOLD</strong>, or <strong>BLOCK</strong> in under 1 second—even if the LLM API or blockchain RPC is offline.</p>
             </article>
-            <article class="feature-card">
-              <div class="feature-icon feature-icon-peach">02</div>
-              <h3>A human when it matters</h3>
-              <p>Risky actions pause for review. The exact request payload is frozen so an admin approves what will actually run.</p>
+            <article class="steep-mist-card">
+              <div class="muted small">02 · Approvals</div>
+              <h3>Human-in-the-loop gate</h3>
+              <p>Held actions freeze their exact payload until an administrator approves or rejects them from a single screen.</p>
             </article>
-            <article class="feature-card">
-              <div class="feature-icon feature-icon-sky">03</div>
-              <h3>Proof, not promises</h3>
-              <p>Each decision is hashed with SHA-256 and anchored on-chain. If a record is changed, verification catches it.</p>
+            <article class="steep-mist-card">
+              <div class="muted small">03 · Audit</div>
+              <h3>On-chain hash verification</h3>
+              <p>Canonical SHA-256 hashes of decisions and permission changes are anchored on Ethereum. Any database tampering is caught immediately.</p>
             </article>
-            <article class="feature-card">
-              <div class="feature-icon feature-icon-ink">04</div>
-              <h3>Explanations you can read</h3>
-              <p>An AI investigator summarizes blocked or held actions in plain language. Helpful context, never the final authority.</p>
+            <article class="steep-peach-card">
+              <div class="small" style="opacity: 0.8;">04 · Prompt Injection Defense</div>
+              <h3 style="color: var(--color-sienna-brown);">Stop hijacked instructions</h3>
+              <p style="color: var(--color-sienna-brown);">Run the built-in prompt injection demo: a support agent reads a poisoned email, requests finance records, is blocked, explained by AI, and surfaced as an alert.</p>
             </article>
           </div>
         </div>
       </section>
 
-      <section class="landing-paper landing-paper-alt" id="how-it-works" aria-labelledby="how-title">
+      <section class="landing-paper" id="how-it-works" aria-labelledby="how-title">
         <div class="landing-section">
           <div class="section-head">
-            <p class="eyebrow"><span class="eyebrow-dot eyebrow-dot-light"></span>The flow</p>
-            <h2 id="how-title">One gate in front of every tool call.</h2>
+            <p class="eyebrow"><span class="eyebrow-dot"></span>Architecture</p>
+            <h2 id="how-title" style="font-family: var(--font-signifier); font-weight: 400;">One checkpoint in front of every tool.</h2>
           </div>
           <div class="steps-grid">
-            <div class="step-card"><div class="step-num">1</div><h3>Intercept</h3><p>The agent asks to use a tool. AgentGuard receives the request first.</p></div>
-            <div class="step-card"><div class="step-num">2</div><h3>Decide</h3><p>A policy rule returns ALLOW, HOLD, or BLOCK in under a second.</p></div>
-            <div class="step-card"><div class="step-num">3</div><h3>Record</h3><p>The decision is logged, hashed, and anchored for later verification.</p></div>
-            <div class="step-card"><div class="step-num">4</div><h3>Review</h3><p>Admins handle approvals and alerts from one clear console.</p></div>
+            <div class="steep-mist-card"><div class="muted small">Step 1</div><h3>Authenticate</h3><p>Each agent signs requests with its own Argon2id-hashed credential.</p></div>
+            <div class="steep-mist-card"><div class="muted small">Step 2</div><h3>Evaluate</h3><p>Fixed policy rules return ALLOW, HOLD, or BLOCK in milliseconds.</p></div>
+            <div class="steep-mist-card"><div class="muted small">Step 3</div><h3>Anchor</h3><p>Decisions are logged in PostgreSQL and hashed onto the smart contract.</p></div>
+            <div class="steep-mist-card"><div class="muted small">Step 4</div><h3>Verify</h3><p>Auditors and admins inspect logs, alerts, and on-chain proofs.</p></div>
           </div>
         </div>
       </section>
 
-      <section class="landing-paper">
+      <section class="landing-paper" style="background: var(--color-fog-white);">
         <div class="landing-section landing-cta">
           <div>
-            <p class="eyebrow"><span class="eyebrow-dot eyebrow-dot-light"></span>Ready when you are</p>
-            <h2 id="cta-title">See the gateway make a decision.</h2>
-            <p class="section-lead">Run the simulator, trigger the prompt-injection demo, and verify an audit record end to end.</p>
+            <p class="eyebrow"><span class="eyebrow-dot"></span>Console</p>
+            <h2 id="cta-title" style="font-family: var(--font-signifier); font-weight: 400;">Ready to inspect the gateway?</h2>
+            <p class="section-lead" style="color: var(--color-slate-gray);">Sign in as an administrator or auditor to run simulations, approve held actions, and verify audit hashes.</p>
           </div>
-          <a class="btn btn-primary-paper" href="${ctaHref}" data-landing-nav="login">${authed ? 'Open console' : 'Enter console'}</a>
+          <a class="btn btn-primary" href="${ctaHref}" data-landing-nav="login">${authed ? 'Open console' : 'Enter console'}</a>
         </div>
       </section>
     </main>
 
-    <footer class="landing-footer-dark">
+    <footer style="background: var(--color-paper-white); border-top: 1px solid var(--line); color: var(--color-slate-gray);">
       <div class="landing-footer-inner">
-        <span class="footer-brand">AgentGuard</span>
-        <span class="footer-note">Rules decide. Humans approve. Proof remains.</span>
+        <span class="footer-brand" style="color: var(--color-ink-black);">AgentGuard</span>
+        <span class="footer-note">Deterministic rules. Human approval. Tamper-evident proof.</span>
       </div>
     </footer>
   </div>`;

@@ -395,7 +395,7 @@ def test_t1_ui_06_viewer_readonly_and_logout_flow(
 
     ui_login(page, e2e_settings.frontend_url, e2e_settings.admin_user, e2e_settings.admin_password)
     ui_logout(page, e2e_settings.frontend_url)
-    assert "/login" in page.url
+    assert page.url.rstrip("/") == e2e_settings.frontend_url.rstrip("/")
 
     ui_login(page, e2e_settings.frontend_url, e2e_settings.viewer_user, e2e_settings.viewer_password)
 
@@ -435,7 +435,7 @@ def test_t2_ui_01_invalid_login_and_inline_validation(
     _, _, submit_btn = find_login_controls(page)
     submit_btn.click()
     page.wait_for_timeout(250)
-    assert "/login" in page.url
+    assert page.url.rstrip("/") == e2e_settings.frontend_url.rstrip("/")
     assert len(audit.page_errors) == 0
     assert len(audit.http_5xx_responses) == 0
 
@@ -447,7 +447,7 @@ def test_t2_ui_01_invalid_login_and_inline_validation(
         "definitely-wrong-password-e2e",
         expect_success=False,
     )
-    assert "/login" in page.url
+    assert page.url.rstrip("/") == e2e_settings.frontend_url.rstrip("/")
     text = _body_text(page)
     assert re.search(r"(invalid|incorrect|unauthorized|failed|error|required)", text, re.IGNORECASE)
     assert len(audit.page_errors) == 0
@@ -498,33 +498,30 @@ def _assert_notion_tokens(telemetry: dict[str, Any], *, route_label: str) -> Non
     )
     tokens = telemetry.get("notionTokens") or {}
     expected_exact = {
-        "--color-paper-warmth": "#f6f5f4",
-        "--color-notion-blue": "#0075de",
-        "--color-pure-white": "#ffffff",
-        "--color-charcoal": "#111111",
-        "--color-ink-black": "#000000",
-        "--color-stone": "#757575",
-        "--color-graphite": "#615d59",
-        "--color-sky-tint": "#e6f3fe",
-        "--color-marigold": "#ffb110",
-        "--color-coral": "#f64932",
-        "--color-sky-wash": "#62aef0",
-        "--color-midnight-ink": "#02093a",
-        "--surface-page-canvas": "#f6f5f4",
-        "--surface-card-surface": "#ffffff",
-        "--radius-lg": "8px",
-        "--radius-xl": "12px",
-        "--radius-full": "9999px",
+        "--color-ink-black": "#17191c",
+        "--color-paper-white": "#ffffff",
+        "--color-mist-gray": "#f2f2f3",
+        "--color-fog-white": "#fafafb",
+        "--color-slate-gray": "#777b86",
+        "--color-ash-gray": "#979799",
+        "--color-smoke-gray": "#a3a6af",
+        "--color-blush-peach": "#fbe1d1",
+        "--color-sienna-brown": "#5d2a1a",
+        "--surface-canvas": "#ffffff",
+        "--surface-card-mist": "#f2f2f3",
+        "--surface-accent-blush": "#fbe1d1",
+        "--radius-cards": "24px",
+        "--radius-buttons": "9999px",
     }
     for token_name, expected_val in expected_exact.items():
         assert tokens.get(token_name) == expected_val, (
             f"Expected {token_name} == {expected_val!r} on {route_label}, got {tokens.get(token_name)!r}"
         )
-    assert re.search(r"notioninter|\binter\b", tokens.get("--font-notioninter", ""), re.IGNORECASE), (
-        f"Expected --font-notioninter to include NotionInter/Inter on {route_label}, got {tokens.get('--font-notioninter')!r}"
+    assert re.search(r"sohne|\binter\b", tokens.get("--font-sohne", ""), re.IGNORECASE), (
+        f"Expected --font-sohne to include Sohne/Inter on {route_label}, got {tokens.get('--font-sohne')!r}"
     )
-    assert re.search(r"lyon\s*text|source\s*serif\s*pro", tokens.get("--font-lyon-text", ""), re.IGNORECASE), (
-        f"Expected --font-lyon-text to include Lyon Text/Source Serif Pro on {route_label}, got {tokens.get('--font-lyon-text')!r}"
+    assert re.search(r"signifier|source\s*serif\s*4", tokens.get("--font-signifier", ""), re.IGNORECASE), (
+        f"Expected --font-signifier to include Signifier/Source Serif 4 on {route_label}, got {tokens.get('--font-signifier')!r}"
     )
 
 

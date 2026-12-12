@@ -572,7 +572,7 @@ def ui_logout(page: Page, frontend_url: str) -> None:
 
     sign_out_btn.click()
     page.wait_for_function(
-        "() => window.location.pathname.endsWith('/login')",
+        "() => window.location.pathname === '/' || window.location.pathname.endsWith('/login')",
         timeout=10_000,
     )
     page.wait_for_load_state("networkidle")

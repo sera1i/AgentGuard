@@ -210,36 +210,33 @@ _TASTE_AUDIT_JS = """
   const cardShadowViolations = [];
   const tokenViolations = [];
 
-  // Exact Notion Style Reference (@theme / :root) CSS custom property verification.
+  // Exact Steep Style Reference (@theme / :root) CSS custom property verification.
   const EXPECTED_COLOR_TOKENS = {
-    "--color-paper-warmth": "#f6f5f4",
-    "--color-notion-blue": "#0075de",
-    "--color-pure-white": "#ffffff",
-    "--color-charcoal": "#111111",
-    "--color-ink-black": "#000000",
-    "--color-stone": "#757575",
-    "--color-graphite": "#615d59",
-    "--color-sky-tint": "#e6f3fe",
-    "--color-marigold": "#ffb110",
-    "--color-coral": "#f64932",
-    "--color-sky-wash": "#62aef0",
-    "--color-midnight-ink": "#02093a",
-    "--surface-page-canvas": "#f6f5f4",
-    "--surface-card-surface": "#ffffff",
+    "--color-ink-black": "#17191c",
+    "--color-paper-white": "#ffffff",
+    "--color-mist-gray": "#f2f2f3",
+    "--color-fog-white": "#fafafb",
+    "--color-slate-gray": "#777b86",
+    "--color-ash-gray": "#979799",
+    "--color-smoke-gray": "#a3a6af",
+    "--color-blush-peach": "#fbe1d1",
+    "--color-sienna-brown": "#5d2a1a",
+    "--surface-canvas": "#ffffff",
+    "--surface-card-mist": "#f2f2f3",
+    "--surface-accent-blush": "#fbe1d1",
   };
   const EXPECTED_RADIUS_TOKENS = {
-    "--radius-lg": "8px",
-    "--radius-xl": "12px",
-    "--radius-full": "9999px",
+    "--radius-cards": "24px",
+    "--radius-buttons": "9999px",
   };
   const EXPECTED_FONT_TOKENS = {
-    "--font-notioninter": {
-      label: "NotionInter or Inter",
-      pattern: /notioninter|\\binter\\b/i,
+    "--font-sohne": {
+      label: "Sohne or Inter",
+      pattern: /sohne|\\binter\\b/i,
     },
-    "--font-lyon-text": {
-      label: "Lyon Text or Source Serif Pro",
-      pattern: /lyon\\s*text|source\\s*serif\\s*pro/i,
+    "--font-signifier": {
+      label: "Signifier or Source Serif 4",
+      pattern: /signifier|source\\s*serif\\s*4/i,
     },
   };
 
