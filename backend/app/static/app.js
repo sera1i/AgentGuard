@@ -46,9 +46,9 @@ function layout(active, content) {
   <div class="app">
     <aside class="sidebar">
       <div class="brand">
-        <div class="brand-mark">AG</div>
+        <img src="/static/logo-mark.svg?v=24" alt="" class="brand-mark-img" />
         <div>
-          <div class="brand-name">AgentGuard</div>
+          <div class="brand-name">Agent<span style="color:#d97236;">Guard</span></div>
           <div class="brand-sub">Control plane for AI agents</div>
         </div>
       </div>
@@ -129,9 +129,9 @@ function renderLanding() {
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
     <header class="landing-header">
       <a class="brand" href="/" data-landing-nav="home" aria-label="AgentGuard home">
-        <div class="brand-mark">AG</div>
+        <img src="/static/logo-mark.svg?v=24" alt="" class="brand-mark-img" />
         <div>
-          <div class="brand-name">AgentGuard</div>
+          <div class="brand-name">Agent<span style="color:#d97236;">Guard</span></div>
           <div class="brand-sub">Security gateway for AI agents</div>
         </div>
       </a>
@@ -307,9 +307,9 @@ function renderGuide() {
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
     <header class="landing-header">
       <a class="brand" href="/" data-landing-nav="home" aria-label="AgentGuard home">
-        <div class="brand-mark">AG</div>
+        <img src="/static/logo-mark.svg?v=24" alt="" class="brand-mark-img" />
         <div>
-          <div class="brand-name">AgentGuard</div>
+          <div class="brand-name">Agent<span style="color:#d97236;">Guard</span></div>
           <div class="brand-sub">Application Guide &amp; Manual</div>
         </div>
       </a>
@@ -465,9 +465,9 @@ async function renderLogin() {
     <div class="login-panel-wrap">
       <div class="login-panel">
         <a class="brand brand-on-dark brand-link" href="/" id="loginBrandLink">
-          <div class="brand-mark brand-mark-glow">AG</div>
+          <img src="/static/logo-mark.svg?v=24" alt="" class="brand-mark-img" />
           <div>
-            <div class="brand-name">AgentGuard</div>
+            <div class="brand-name">Agent<span style="color:#d97236;">Guard</span></div>
             <div class="brand-sub">Control plane for AI agents</div>
           </div>
         </a>

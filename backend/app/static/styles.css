@@ -797,3 +797,14 @@ code, .mono, .hash, pre.payload {
   backdrop-filter: blur(20px) saturate(140%);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
 }
+
+.brand-mark-img {
+  width: 36px;
+  height: 36px;
+  display: block;
+  flex: none;
+  transition: transform 200ms ease;
+}
+.brand:hover .brand-mark-img {
+  transform: scale(1.06);
+}

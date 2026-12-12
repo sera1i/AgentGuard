@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 96" fill="none" role="img" aria-label="AgentGuard">
+  <!-- Shield mark -->
+  <g transform="translate(4, 2) scale(0.76)">
+    <path d="M60 12L20 26V58C20 84.5 37.2 103.8 60 110C82.8 103.8 100 84.5 100 58V26L60 12Z" stroke="#171e24" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M40 84L57 38H63L80 84" stroke="#171e24" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M47 68H73" stroke="#171e24" stroke-width="9" stroke-linecap="round"/>
+    <path d="M16 74C13 84 26 83 56 66C74 56 89 45 99 37" stroke="#f59a5b" stroke-width="7.5" stroke-linecap="round"/>
+    <circle cx="102" cy="34" r="7.5" fill="#fdf5e6" stroke="#f59a5b" stroke-width="5"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="108" y="63" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="44" font-weight="700" letter-spacing="-0.03em">
+    <tspan fill="#171e24">Agent</tspan><tspan fill="#f59a5b">Guard</tspan>
+  </text>
+</svg>
