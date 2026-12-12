@@ -63,6 +63,17 @@ def create_app(
         allow_headers=["Authorization", "Content-Type", "X-Agent-Key"],
     )
 
+    @application.middleware("http")
+    async def add_security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+        )
+        return response
+
     @application.get("/health", tags=["health"])
     @application.get("/api/v1/health", tags=["health"])
     def health_check(request: Request, db: Annotated[Session, Depends(get_db)]) -> JSONResponse:
