@@ -111,11 +111,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .field { display: grid; gap: 6px; }
 .label { font-size: 14px; font-weight: 500; color: #37352f; }
 input[type="text"], input[type="password"], input[type="search"], select, textarea {
-  width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.16); background: #fff; min-height: 44px; font-size: 14px;
+  width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.16); background: #fff; min-height: 45px; font-size: 14px;
 }
 input:focus, select:focus, textarea:focus { outline: 2px solid rgba(0,117,222,0.18); outline-offset: 1px; border-color: #0075de; }
 textarea { min-height: 120px; resize: vertical; font-family: var(--mono); font-size: 13px; }
-input[type="checkbox"] { width: 44px; height: 44px; min-height: 44px; margin: 0; accent-color: var(--color-notion-blue); }
+input[type="checkbox"] { width: 45px; height: 45px; min-height: 45px; margin: 0; accent-color: var(--color-ink-black); }
 .form-error { min-height: 1.2em; color: #e07a72; font-size: 13px; }
 
 /* ============ LANDING (Steep editorial light canvas) ============ */

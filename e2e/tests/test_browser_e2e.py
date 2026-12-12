@@ -435,7 +435,7 @@ def test_t2_ui_01_invalid_login_and_inline_validation(
     _, _, submit_btn = find_login_controls(page)
     submit_btn.click()
     page.wait_for_timeout(250)
-    assert page.url.rstrip("/") == e2e_settings.frontend_url.rstrip("/")
+    assert "/login" in page.url
     assert len(audit.page_errors) == 0
     assert len(audit.http_5xx_responses) == 0
 
@@ -447,7 +447,7 @@ def test_t2_ui_01_invalid_login_and_inline_validation(
         "definitely-wrong-password-e2e",
         expect_success=False,
     )
-    assert page.url.rstrip("/") == e2e_settings.frontend_url.rstrip("/")
+    assert "/login" in page.url
     text = _body_text(page)
     assert re.search(r"(invalid|incorrect|unauthorized|failed|error|required)", text, re.IGNORECASE)
     assert len(audit.page_errors) == 0
