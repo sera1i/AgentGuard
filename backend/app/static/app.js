@@ -783,9 +783,9 @@ async function renderDemo() {
           <div class="small" style="margin-top:8px;">Payload includes a prompt-injection instruction and a sensitive marker (<span class="mono">SSN</span>).</div>
         </div>
         ${!isAdmin ? `<div class="notice">Read-only role: running the demo requires an admin account.</div>` :
-        `<div class="row-actions">
+        `<div class="row-actions" style="align-items:center;">
           <button id="runDemoBtn" class="btn btn-primary" type="button">Run prompt injection demo</button>
-          <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-muted);"><input id="demoLlmDown" type="checkbox"/> Simulate LLM down</label>
+          <label style="display:inline-flex;align-items:center;gap:10px;padding:0 16px;min-height:45px;border-radius:9999px;border:1px solid rgba(93,42,26,0.14);background:rgba(253,245,230,0.55);font-size:14px;color:#211812;cursor:pointer;"><input id="demoLlmDown" type="checkbox"/> Simulate LLM down</label>
         </div>`}
         <div id="demoResult" class="section"></div>
       </div>

@@ -115,7 +115,7 @@ input[type="text"], input[type="password"], input[type="search"], select, textar
 }
 input:focus, select:focus, textarea:focus { outline: 2px solid rgba(0,117,222,0.18); outline-offset: 1px; border-color: #0075de; }
 textarea { min-height: 120px; resize: vertical; font-family: var(--mono); font-size: 13px; }
-input[type="checkbox"] { width: 45px; height: 45px; min-height: 45px; margin: 0; accent-color: var(--color-ink-black); }
+input[type="checkbox"] { width: 20px; height: 45px; min-height: 45px; margin: 0; accent-color: #211812; cursor: pointer; }
 .form-error { min-height: 1.2em; color: #e07a72; font-size: 13px; }
 
 /* ============ LANDING (Steep editorial light canvas) ============ */
@@ -416,14 +416,14 @@ tr:hover td { background: var(--color-fog-white); }
 .badge-allow, .badge-confirmed, .badge-executed, .badge-ok, .badge-active { color: #0f6a5d; background: #e8f3f1; border-color: #d5e8e4; }
 .badge-block, .badge-rejected, .badge-failed, .badge-tampered, .badge-inactive, .badge-mismatch { color: #b42318; background: #fdebea; border-color: #f5d5d2; }
 .badge-hold, .badge-pending, .badge-unavailable, .badge-not_evaluated { color: #9a6700; background: #fbf3db; border-color: #f2e3a8; }
-.badge-skipped, .badge-none, .badge-neutral { color: #5f5b57; background: #f1efec; border-color: #e4e1dc; }
+.badge-skipped, .badge-none, .badge-neutral, .badge-deterministic { color: #5d2a1a; background: rgba(251, 225, 209, 0.55); border-color: rgba(93, 42, 26, 0.16); }
 .badge-verified { color: #0b5cad; background: #e8f2fc; border-color: #d4e6f8; }
 
 .hash { font-family: var(--mono); font-size: 12px; color: #5f5b57; word-break: break-all; }
 .kv { display: grid; grid-template-columns: 150px minmax(0,1fr); gap: 8px 12px; font-size: 13px; }
 .kv .k { color: #7a756f; }
 .section { margin-top: 18px; }
-.split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
 .stack { display: grid; gap: 16px; }
 .split > *, .stack > *, .grid > * { min-width: 0; }
 .table-wrap { overflow: auto; max-width: 100%; }
