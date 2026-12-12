@@ -1107,24 +1107,24 @@ function bindOverview() {
     pointer.x += (pointer.tx - pointer.x) * 0.08;
     pointer.y += (pointer.ty - pointer.y) * 0.08;
 
-    const lines = 16;
-    const stepX = 28;
+    const lines = 20;
+    const stepX = 24;
     for (let i = 0; i < lines; i++) {
       const baseY = (h / (lines + 1)) * (i + 1);
       ctx.beginPath();
-      ctx.lineWidth = i % 4 === 0 ? 1.4 : 0.9;
-      ctx.strokeStyle = i % 3 === 0 ? 'rgba(93, 42, 26, 0.10)' : 'rgba(23, 25, 28, 0.065)';
+      ctx.lineWidth = i % 4 === 0 ? 2.0 : 1.2;
+      ctx.strokeStyle = i % 3 === 0 ? 'rgba(93, 42, 26, 0.26)' : 'rgba(23, 25, 28, 0.18)';
       for (let x = -20; x <= w + 20; x += stepX) {
         const wave =
-          Math.sin(x * 0.0045 + t * 0.7 + i * 0.55) * 24 +
-          Math.cos(x * 0.009 - t * 0.45 + i * 0.35) * 12;
+          Math.sin(x * 0.0045 + t * 0.8 + i * 0.55) * 32 +
+          Math.cos(x * 0.009 - t * 0.5 + i * 0.35) * 16;
         let hill = 0;
         if (pointer.x > -1000) {
           const dx = x - pointer.x;
           const dy = baseY - pointer.y;
           const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 220) {
-            hill = -Math.cos((dist / 220) * (Math.PI / 2)) * 28;
+          if (dist < 260) {
+            hill = -Math.cos((dist / 260) * (Math.PI / 2)) * 42;
           }
         }
         const y = baseY + wave + hill;
