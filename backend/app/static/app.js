@@ -88,6 +88,7 @@ async function renderLanding() {
   const signInLabel = authed ? 'Open console' : 'Sign in';
   (el('app') || document.body).innerHTML = `
   <div class="landing">
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
     <header class="landing-header">
       <a class="brand" href="/" data-landing-nav="home" aria-label="AgentGuard home">
         <div class="brand-mark">AG</div>
@@ -109,34 +110,37 @@ async function renderLanding() {
         <h1 id="hero-title">Govern AI agents <em>without guesswork.</em></h1>
         <p class="hero-lead">AgentGuard sits between your AI agents and internal tools. Every request is evaluated by fixed rules in under a second, held for human approval when needed, and anchored on-chain.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="${ctaHref}" data-landing-nav="login">${ctaLabel}</a>
-          <a class="btn btn-secondary" href="#how-it-works">Explore architecture →</a>
+          <a class="btn btn-primary" href="${ctaHref}" data-landing-nav="login">${ctaLabel} <span class="btn-arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn-secondary" href="#how-it-works">Explore architecture <span class="btn-arrow" aria-hidden="true">→</span></a>
         </div>
 
         <div class="hero-artifacts-grid" aria-label="Product UI artifacts">
-          <div class="steep-artifact">
-            <div class="small" style="color: var(--color-ash-gray); margin-bottom: 8px;">Policy decisions</div>
-            <div style="font-size: 20px; font-weight: 500; color: var(--color-ink-black); margin-bottom: 12px;">0.4 ms <span style="font-size: 14px; font-weight: 400; color: var(--color-slate-gray);">median rule latency</span></div>
-            <div class="panel-kv" style="font-size: 13px;">
-              <div class="k">customer_db.read</div><div class="v"><span class="badge badge-allow">ALLOW</span></div>
-              <div class="k">finance_records.read</div><div class="v"><span class="badge badge-block">BLOCK</span></div>
-              <div class="k">email.send (ext)</div><div class="v"><span class="badge badge-hold">HOLD</span></div>
+          <div class="steep-artifact steep-float-1">
+            <div class="small" style="color: var(--color-ash-gray); margin-bottom: 8px;">Policy decisions · click a rule</div>
+            <div style="font-size: 20px; font-weight: 500; color: var(--color-ink-black); margin-bottom: 12px;"><span id="heroLatency">0.4 ms</span> <span style="font-size: 14px; font-weight: 400; color: var(--color-slate-gray);">rule latency</span></div>
+            <div style="display: grid; gap: 4px; font-size: 13px;">
+              <button type="button" class="steep-artifact-row" data-hero-rule="allow" style="border:none;background:transparent;cursor:pointer;width:100%;text-align:left;"><span class="mono">customer_db.read</span><span class="badge badge-allow">ALLOW</span></button>
+              <button type="button" class="steep-artifact-row" data-hero-rule="block" style="border:none;background:transparent;cursor:pointer;width:100%;text-align:left;"><span class="mono">finance_records.read</span><span class="badge badge-block">BLOCK</span></button>
+              <button type="button" class="steep-artifact-row" data-hero-rule="hold" style="border:none;background:transparent;cursor:pointer;width:100%;text-align:left;"><span class="mono">email.send (ext)</span><span class="badge badge-hold">HOLD</span></button>
             </div>
           </div>
 
-          <div class="steep-artifact">
-            <div class="small" style="color: var(--color-ash-gray); margin-bottom: 8px;">Held action gate</div>
-            <div style="font-size: 16px; font-weight: 500; color: var(--color-ink-black); margin-bottom: 6px;">support_agent → email.send</div>
-            <p class="small" style="color: var(--color-slate-gray); margin: 0 0 12px;">External recipient detected. Payload frozen until administrator approval.</p>
+          <div class="steep-artifact steep-float-2">
+            <div class="small" style="color: var(--color-ash-gray); margin-bottom: 8px; display:flex; align-items:center; gap:8px;"><span class="steep-live-dot" aria-hidden="true"></span>Held action gate</div>
+            <div id="heroRuleTitle" style="font-size: 16px; font-weight: 500; color: var(--color-ink-black); margin-bottom: 6px;">support_agent → email.send</div>
+            <p id="heroRuleDesc" class="small" style="color: var(--color-slate-gray); margin: 0 0 14px;">External recipient detected. Payload frozen until administrator approval.</p>
             <div style="display: flex; gap: 8px;">
-              <span class="btn btn-primary" style="min-height: 32px; padding: 4px 14px; font-size: 13px; pointer-events: none;">Approve</span>
-              <span class="btn btn-secondary" style="min-height: 32px; padding: 4px 14px; font-size: 13px; pointer-events: none;">Reject</span>
+              <span class="btn btn-primary" style="min-height: 36px; padding: 4px 16px; font-size: 13px; pointer-events: none;">Approve</span>
+              <span class="btn btn-secondary" style="min-height: 36px; padding: 4px 16px; font-size: 13px; pointer-events: none;">Reject</span>
             </div>
           </div>
 
-          <div class="steep-artifact">
+          <div class="steep-artifact steep-float-3">
             <div class="small" style="color: var(--color-ash-gray); margin-bottom: 8px;">On-chain verification</div>
             <div style="font-size: 20px; font-weight: 500; color: var(--color-ink-black); margin-bottom: 6px;">100% <span style="font-size: 14px; font-weight: 400; color: var(--color-slate-gray);">tamper-evident</span></div>
+            <svg viewBox="0 0 220 36" width="100%" height="36" aria-hidden="true" style="display: block; margin: 6px 0 8px;">
+              <polyline class="steep-sparkline" fill="none" stroke="#5d2a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="2,28 38,24 72,26 110,16 148,18 184,8 218,6" />
+            </svg>
             <p class="small mono" style="color: var(--color-slate-gray); margin: 0;">SHA-256 → AgentGuardAudit.sol</p>
           </div>
         </div>
@@ -144,28 +148,28 @@ async function renderLanding() {
 
       <section class="landing-paper" id="features" aria-labelledby="features-title" style="background: var(--color-fog-white);">
         <div class="landing-section">
-          <div class="section-head">
+          <div class="section-head reveal-on-scroll">
             <p class="eyebrow"><span class="eyebrow-dot"></span>Capabilities</p>
             <h2 id="features-title" style="font-family: var(--font-signifier); font-weight: 400;">Built for real agent risk.</h2>
             <p class="section-lead" style="color: var(--color-slate-gray);">Quiet, deterministic controls with tamper-evident proof for every tool call.</p>
           </div>
           <div class="feature-grid">
-            <article class="steep-mist-card">
+            <article class="steep-mist-card reveal-on-scroll" style="--reveal-delay: 40ms;">
               <div class="muted small">01 · Policy</div>
               <h3>Default-deny rules</h3>
               <p>Every request resolves to <strong>ALLOW</strong>, <strong>HOLD</strong>, or <strong>BLOCK</strong> in under 1 second—even if the LLM API or blockchain RPC is offline.</p>
             </article>
-            <article class="steep-mist-card">
+            <article class="steep-mist-card reveal-on-scroll" style="--reveal-delay: 110ms;">
               <div class="muted small">02 · Approvals</div>
               <h3>Human-in-the-loop gate</h3>
               <p>Held actions freeze their exact payload until an administrator approves or rejects them from a single screen.</p>
             </article>
-            <article class="steep-mist-card">
+            <article class="steep-mist-card reveal-on-scroll" style="--reveal-delay: 180ms;">
               <div class="muted small">03 · Audit</div>
               <h3>On-chain hash verification</h3>
               <p>Canonical SHA-256 hashes of decisions and permission changes are anchored on Ethereum. Any database tampering is caught immediately.</p>
             </article>
-            <article class="steep-peach-card">
+            <article class="steep-peach-card reveal-on-scroll" style="--reveal-delay: 250ms;">
               <div class="small" style="opacity: 0.8;">04 · Prompt Injection Defense</div>
               <h3 style="color: var(--color-sienna-brown);">Stop hijacked instructions</h3>
               <p style="color: var(--color-sienna-brown);">Run the built-in prompt injection demo: a support agent reads a poisoned email, requests finance records, is blocked, explained by AI, and surfaced as an alert.</p>
@@ -176,27 +180,27 @@ async function renderLanding() {
 
       <section class="landing-paper" id="how-it-works" aria-labelledby="how-title">
         <div class="landing-section">
-          <div class="section-head">
+          <div class="section-head reveal-on-scroll">
             <p class="eyebrow"><span class="eyebrow-dot"></span>Architecture</p>
             <h2 id="how-title" style="font-family: var(--font-signifier); font-weight: 400;">One checkpoint in front of every tool.</h2>
           </div>
           <div class="steps-grid">
-            <div class="steep-mist-card"><div class="muted small">Step 1</div><h3>Authenticate</h3><p>Each agent signs requests with its own Argon2id-hashed credential.</p></div>
-            <div class="steep-mist-card"><div class="muted small">Step 2</div><h3>Evaluate</h3><p>Fixed policy rules return ALLOW, HOLD, or BLOCK in milliseconds.</p></div>
-            <div class="steep-mist-card"><div class="muted small">Step 3</div><h3>Anchor</h3><p>Decisions are logged in PostgreSQL and hashed onto the smart contract.</p></div>
-            <div class="steep-mist-card"><div class="muted small">Step 4</div><h3>Verify</h3><p>Auditors and admins inspect logs, alerts, and on-chain proofs.</p></div>
+            <div class="steep-mist-card reveal-on-scroll" style="--reveal-delay: 40ms;"><div class="muted small">Step 1</div><h3>Authenticate</h3><p>Each agent signs requests with its own Argon2id-hashed credential.</p></div>
+            <div class="steep-mist-card reveal-on-scroll" style="--reveal-delay: 110ms;"><div class="muted small">Step 2</div><h3>Evaluate</h3><p>Fixed policy rules return ALLOW, HOLD, or BLOCK in milliseconds.</p></div>
+            <div class="steep-mist-card reveal-on-scroll" style="--reveal-delay: 180ms;"><div class="muted small">Step 3</div><h3>Anchor</h3><p>Decisions are logged in PostgreSQL and hashed onto the smart contract.</p></div>
+            <div class="steep-mist-card reveal-on-scroll" style="--reveal-delay: 250ms;"><div class="muted small">Step 4</div><h3>Verify</h3><p>Auditors and admins inspect logs, alerts, and on-chain proofs.</p></div>
           </div>
         </div>
       </section>
 
       <section class="landing-paper" style="background: var(--color-fog-white);">
-        <div class="landing-section landing-cta">
+        <div class="landing-section landing-cta reveal-on-scroll">
           <div>
             <p class="eyebrow"><span class="eyebrow-dot"></span>Console</p>
             <h2 id="cta-title" style="font-family: var(--font-signifier); font-weight: 400;">Ready to inspect the gateway?</h2>
             <p class="section-lead" style="color: var(--color-slate-gray);">Sign in as an administrator or auditor to run simulations, approve held actions, and verify audit hashes.</p>
           </div>
-          <a class="btn btn-primary" href="${ctaHref}" data-landing-nav="login">${authed ? 'Open console' : 'Enter console'}</a>
+          <a class="btn btn-primary" href="${ctaHref}" data-landing-nav="login">${authed ? 'Open console' : 'Enter console'} <span class="btn-arrow" aria-hidden="true">→</span></a>
         </div>
       </section>
     </main>
@@ -210,6 +214,45 @@ async function renderLanding() {
   </div>`;
   document.querySelectorAll('[data-landing-nav="login"]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); navigate(a.getAttribute('href') || '/login'); }));
   document.querySelectorAll('[data-landing-nav="home"]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); navigate('/'); }));
+  const hdr = document.querySelector('.landing-header');
+  const prog = document.getElementById('scrollProgress');
+  const syncScroll = () => {
+    if (hdr) hdr.classList.toggle('is-scrolled', window.scrollY > 16);
+    if (prog) {
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      prog.style.width = `${Math.min(100, (window.scrollY / max) * 100)}%`;
+    }
+  };
+  syncScroll();
+  window.addEventListener('scroll', syncScroll, { passive: true });
+  const ruleCopy = {
+    allow: ['0.3 ms', 'support_agent → customer_db.read', 'Allowed by policy rule. Executed and logged with SHA-256 proof.'],
+    block: ['0.2 ms', 'support_agent → finance_records.read', 'Blocked immediately by default-deny policy. AI investigator explains the risk.'],
+    hold: ['0.4 ms', 'support_agent → email.send', 'External recipient detected. Payload frozen until administrator approval.'],
+  };
+  document.querySelectorAll('[data-hero-rule]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const info = ruleCopy[btn.getAttribute('data-hero-rule')];
+      if (!info) return;
+      if (el('heroLatency')) el('heroLatency').textContent = info[0];
+      if (el('heroRuleTitle')) el('heroRuleTitle').textContent = info[1];
+      if (el('heroRuleDesc')) el('heroRuleDesc').textContent = info[2];
+    });
+  });
+  const revealEls = document.querySelectorAll('.reveal-on-scroll');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    revealEls.forEach((elNode) => io.observe(elNode));
+  } else {
+    revealEls.forEach((elNode) => elNode.classList.add('is-visible'));
+  }
 }
 
 async function renderLogin() {
