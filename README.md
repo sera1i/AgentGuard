@@ -40,7 +40,8 @@ AI Agent (Support / Finance)
 - **AI Investigator (Advisory Only)**: Connects to an OpenAI-compatible LLM API (or local mock/fallback) to explain `BLOCK` and `HOLD` decisions without ever overriding policy.
 - **Prompt Injection Demo**: End-to-end scenario where a support agent reads a fake customer email containing a hidden instruction, requests finance records, is blocked, explained by the AI investigator, logged, hash-anchored, and surfaced as an admin alert.
 - **Tamper-Evident Blockchain Verification**: `AgentGuardAudit.sol` stores only `recordId`, `dataHash`, and `timestamp` on-chain (writable only by the backend wallet). Pending hashes are queued and retried if RPC is unavailable, and any PostgreSQL log tampering triggers a hash mismatch on verification.
-- **Modern Web Dashboard**: Light-theme console (`#f6f5f4` paper canvas, `#ffffff` hairline-bordered cards, `#0075de` primary actions, `Inter` + `Source Serif 4`) covering Overview/Simulator, Approvals, Prompt Demo, Alerts, Agents & Permissions, and Audit Logs & Verification.
+- **Modern Web Dashboard**: Warm cream (`#fdf5f4` / `#fdf5e6`) animated topographic canvas (`topo.js`) with frosted-glass surfaces, real-time updates, an in-app **Application Guide** (`/guide`), and a **Privacy & AI Governance** disclosure modal covering Overview/Simulator, Approvals, Prompt Demo, Alerts, Agents & Permissions, and Audit Logs & Verification.
+- **Compliance & Security Hardening**: HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`), live `/api/v1/audit/compliance-summary` posture endpoint, and India-first DPDP / CERT-In alignment documented in [COMPLIANCE.md](COMPLIANCE.md).
 
 ---
 
@@ -61,10 +62,10 @@ AgentGuard/
 │   │   ├── gateway/          # Deterministic policy engine & gateway router
 │   │   ├── registry/         # Agents, tools & permissions management
 │   │   ├── simulator/        # Agent simulator & prompt injection demo
-│   │   ├── static/           # Web dashboard (index.html, styles.css, app.js)
+│   │   ├── static/           # Web dashboard (index.html, styles.css, topo.js, app.js)
 │   │   ├── tools/            # Simulated tools (customer_db, finance_records, email)
 │   │   ├── config.py         # Pydantic settings
-│   │   └── main.py           # FastAPI app factory & SPA serving
+│   │   └── main.py           # FastAPI app factory, security headers & SPA serving
 │   └── tests/                # Backend unit & integration tests (31 tests)
 ├── contracts/
 │   ├── src/AgentGuardAudit.sol
@@ -75,6 +76,8 @@ AgentGuard/
 │   └── README.md
 ├── scripts/
 │   └── pg_local.sh           # Local PostgreSQL 18 cluster helper
+├── COMPLIANCE.md             # India-first DPDP/CERT-In, AI governance & SBOM
+├── FRONTEND_HANDOFF.md       # Frontend design system & API handoff
 ├── .env.example              # Environment variable template
 └── pyproject.toml            # Python project, pytest & ruff configuration
 ```
@@ -177,3 +180,31 @@ AGENTGUARD_BASE_URL=http://127.0.0.1:8000 \
 AGENTGUARD_FRONTEND_URL=http://127.0.0.1:8000 \
 e2e/.venv/bin/pytest -c e2e/pyproject.toml -m "not selftest" -v
 ```
+
+---
+
+## Real-World Testing (Live LLM + Ethereum Sepolia)
+
+1. **Wire a Live LLM API** in `.env`:
+   ```ini
+   LLM_MODE=openai_compatible
+   LLM_API_KEY=your-real-api-key
+   LLM_BASE_URL=https://api.openai.com/v1
+   LLM_MODEL=gpt-4o-mini
+   ```
+2. **Deploy `contracts/src/AgentGuardAudit.sol` to Sepolia** (passing your backend wallet address as `_backendWriter`) and set in `.env`:
+   ```ini
+   ETH_MODE=rpc
+   ETH_RPC_URL=https://eth-sepolia.galchemy.com/v2/YOUR_KEY
+   ETH_CONTRACT_ADDRESS=0xYourDeployedContractAddress
+   ETH_BACKEND_PRIVATE_KEY=0xYourBackendWalletPrivateKey
+   ETH_CHAIN_ID=11155111
+   ```
+3. **Connect an External Agent**: Register an agent in `/agents` to get its one-time `X-Agent-Key` and send tool requests to `POST /api/v1/gateway/execute`:
+   ```bash
+   curl -X POST http://127.0.0.1:8000/api/v1/gateway/execute \
+     -H "Content-Type: application/json" \
+     -H "X-Agent-Key: <YOUR_AGENT_KEY>" \
+     -d '{"tool":"customer_db","operation":"read","payload":{"customer_id":"cust_1001"}}'
+   ```
+4. **Verify On-Chain & Tamper Detection**: Click **Verify** in `/logs` to inspect the Sepolia `tx_hash`, or edit a PostgreSQL `request_logs` row and re-verify to observe `MISMATCH`.
