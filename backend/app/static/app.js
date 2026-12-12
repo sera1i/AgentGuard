@@ -75,9 +75,6 @@ function layout(active, content) {
         </div>
         <div class="topbar-meta">
           <span class="topbar-status-pill"><span class="steep-live-dot" aria-hidden="true"></span>Gateway active</span>
-          <span class="muted">Signed in as</span>
-          <strong>${esc(user?.username||'')}</strong>
-          <span class="role-pill">${esc(role||'')}</span>
         </div>
       </header>
       <div class="content">${content}</div>
