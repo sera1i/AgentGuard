@@ -56,10 +56,6 @@ function layout(active, content) {
         ${nav.map(([k,label])=>`<a class="nav-link ${active===k?'active':''}" href="/${k}" data-route="${k}">${label}</a>`).join('')}
       </nav>
       <div class="sidebar-foot">
-        <div class="user-chip">
-          <div class="user-name">${esc(user?.username||'')}</div>
-          <div class="user-role">${esc(role)}${role==='viewer'?' (read-only)':''}</div>
-        </div>
         <button id="logoutBtn" class="btn btn-secondary btn-block" type="button">Sign out</button>
       </div>
     </aside>
@@ -982,7 +978,7 @@ function bindLogs() {
       const r = await api(`/audit/logs/${encodeURIComponent(vbtn.dataset.verify)}/verify`);
       const ok = r.status === 'VERIFIED' || r.verified === true;
       const mismatch = r.status === 'MISMATCH';
-      el('verifyResult').innerHTML = `
+      const verifyHtml = `
         <div class="notice ${ok?'notice-ok':(mismatch?'notice-danger':'')}">
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><strong>Status:</strong> ${badge(r.status || (ok?'VERIFIED':'PENDING'))}</div>
           <div class="kv" style="margin-top:10px;">
@@ -993,6 +989,8 @@ function bindLogs() {
           </div>
           ${r.reason ? `<div class="small muted" style="margin-top:8px;">${esc(r.reason)}</div>`:''}
         </div>`;
+      await render();
+      if (el('verifyResult')) el('verifyResult').innerHTML = verifyHtml;
     } catch(e) {
       el('verifyResult').innerHTML = `<div class="notice notice-danger">${esc(e.message)}</div>`;
     } finally { vbtn.disabled = false; }
