@@ -1056,16 +1056,26 @@ function bindOverview() {
     let parsed = {};
     try { parsed = payload.value.trim() ? JSON.parse(payload.value) : {}; } catch { el('simResult').innerHTML = `<div class="notice notice-danger">Payload must be valid JSON.</div>`; btn.disabled=false; return; }
     try {
+      const agentVal = el('simAgent').value;
+      const toolVal = el('simTool').value;
+      const opVal = el('simOp').value;
+      const payloadVal = payload.value;
       const r = await api('/simulator/execute', {method:'POST', body: JSON.stringify({
-        agent_slug: el('simAgent').value, tool_key: el('simTool').value, operation: el('simOp').value, payload: parsed
+        agent_slug: agentVal, tool_key: toolVal, operation: opVal, payload: parsed
       })});
-      el('simResult').innerHTML = `
+      const resultHtml = `
         <div class="notice ${r.decision==='BLOCK'?'notice-danger':(r.decision==='ALLOW'?'notice-ok':'')}">
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><strong>Decision:</strong> ${badge(r.decision)} <span class="muted small">Latency <span class="mono">${esc(fmtMs(r.policy_decision_ms))}</span></span></div>
           <div style="margin-top:8px;" class="small"><strong>Reason:</strong> ${esc(r.reason||'')}</div>
           ${r.ai_explanation ? `<div style="margin-top:8px;" class="small"><strong>AI explanation:</strong> ${esc(r.ai_explanation)}</div>` : `<div style="margin-top:8px;" class="small muted">AI explanation: ${esc(r.ai_status||'not available')} (advisory only).</div>`}
           ${r.request_id ? `<div style="margin-top:8px;" class="small muted">Request <span class="mono">${esc(r.request_id)}</span></div>` : ''}
         </div>`;
+      await render();
+      if (el('simAgent')) el('simAgent').value = agentVal;
+      if (el('simTool')) el('simTool').value = toolVal;
+      if (el('simOp')) el('simOp').value = opVal;
+      if (el('simPayload')) el('simPayload').value = payloadVal;
+      if (el('simResult')) el('simResult').innerHTML = resultHtml;
     } catch (err) {
       el('simResult').innerHTML = `<div class="notice notice-danger">${esc(err.message)}</div>`;
     } finally { btn.disabled=false; }
