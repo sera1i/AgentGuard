@@ -91,49 +91,7 @@ function bindShell() {
   const mt = el('menuToggle'); if (mt) mt.addEventListener('click', ()=>{ document.querySelector('.sidebar').classList.toggle('open'); mt.setAttribute('aria-expanded', document.querySelector('.sidebar').classList.contains('open')?'true':'false'); });
 }
 
-async function openGuideModal() {
-  if (document.getElementById('guideModal')) return;
-  const wrap = document.createElement('div');
-  wrap.id = 'guideModal';
-  wrap.className = 'compliance-backdrop';
-  wrap.setAttribute('role', 'dialog');
-  wrap.setAttribute('aria-modal', 'true');
-  wrap.setAttribute('aria-labelledby', 'guideTitle');
-  wrap.innerHTML = `
-    <div class="compliance-modal">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
-        <div>
-          <p class="eyebrow" style="margin-bottom:6px;"><span class="eyebrow-dot"></span>User manual</p>
-          <h2 id="guideTitle">How to use AgentGuard</h2>
-        </div>
-        <button type="button" class="btn btn-secondary" id="closeGuideBtn" style="min-height:45px;padding:6px 16px;font-size:13px;">Close</button>
-      </div>
-      <p><strong>What is AgentGuard?</strong> It is a security checkpoint between AI agents and internal tools. Agents cannot touch databases or send emails directly—every request passes through AgentGuard first.</p>
-      <h3>How decisions work</h3>
-      <ul>
-        <li><strong>ALLOW</strong> — Safe action (e.g. Support agent reading customer records). Runs immediately and is logged.</li>
-        <li><strong>HOLD</strong> — Sensitive action (e.g. sending an external email). Pauses until an admin clicks <em>Approve</em> or <em>Reject</em>.</li>
-        <li><strong>BLOCK</strong> — Forbidden or risky action (e.g. Support agent reading finance records, or external email with sensitive data). Stopped immediately, and the AI Investigator explains why.</li>
-      </ul>
-      <h3>Console screens</h3>
-      <ul>
-        <li><strong>Overview</strong> — Run live simulations as Support or Finance agent and check compliance &amp; chain status.</li>
-        <li><strong>Approvals</strong> — Review held requests and approve or reject them from one screen.</li>
-        <li><strong>Prompt demo</strong> — Trigger a simulated prompt-injection email attack and watch the gateway block and alert on it.</li>
-        <li><strong>Alerts</strong> — View security alerts raised by blocked/held actions and acknowledge them.</li>
-        <li><strong>Agents</strong> — Register new agents, rotate API keys, disable compromised agents, and edit tool permissions.</li>
-        <li><strong>Audit logs</strong> — Search every request and click <em>Verify</em> to check its PostgreSQL record against the on-chain SHA-256 hash.</li>
-      </ul>
-      <h3>User roles</h3>
-      <p><strong>Admin</strong> can run simulations, approve/reject actions, and manage agents/permissions. <strong>Auditor / Viewer</strong> has read-only access to inspect logs, alerts, and verify hashes.</p>
-    </div>`;
-  document.body.appendChild(wrap);
-  const close = () => wrap.remove();
-  document.getElementById('closeGuideBtn')?.addEventListener('click', close);
-  wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
-}
-
-function openComplianceModal() {
+async function openComplianceModal() {
   if (document.getElementById('complianceModal')) return;
   const wrap = document.createElement('div');
   wrap.id = 'complianceModal';
@@ -187,7 +145,7 @@ function renderLanding() {
       <nav class="landing-nav" aria-label="Landing">
         <a class="landing-nav-link" href="#features">Capabilities</a>
         <a class="landing-nav-link" href="#how-it-works">Architecture</a>
-        <button type="button" class="landing-nav-link" data-open-guide style="background:transparent;border:none;cursor:pointer;min-height:45px;padding:8px 12px;">Guide</button>
+        <a class="landing-nav-link" href="/guide" data-landing-nav="guide">Guide</a>
         <a class="landing-nav-link" href="${ctaHref}" data-landing-nav="login">${signInLabel}</a>
         <a class="btn btn-primary" href="${ctaHref}" data-landing-nav="login">${ctaLabel} <span class="btn-arrow" aria-hidden="true">→</span></a>
       </nav>
@@ -302,9 +260,9 @@ function renderLanding() {
     </footer>
   </div>`;
   document.querySelectorAll('[data-open-compliance]').forEach(b => b.addEventListener('click', openComplianceModal));
-  document.querySelectorAll('[data-open-guide]').forEach(b => b.addEventListener('click', openGuideModal));
   document.querySelectorAll('[data-landing-nav="login"]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); navigate(a.getAttribute('href') || '/login'); }));
   document.querySelectorAll('[data-landing-nav="home"]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); navigate('/'); }));
+  document.querySelectorAll('[data-landing-nav="guide"]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); navigate('/guide'); }));
   const hdr = document.querySelector('.landing-header');
   const prog = document.getElementById('scrollProgress');
   const syncScroll = () => {
@@ -330,6 +288,167 @@ function renderLanding() {
       if (el('heroRuleDesc')) el('heroRuleDesc').textContent = info[2];
     });
   });
+  const revealEls = document.querySelectorAll('.reveal-on-scroll');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    revealEls.forEach((elNode) => io.observe(elNode));
+  } else {
+    revealEls.forEach((elNode) => elNode.classList.add('is-visible'));
+  }
+}
+
+function renderGuide() {
+  document.body.dataset.theme = 'light';
+  const authed = !!state.token;
+  const ctaHref = authed ? '/overview' : '/login';
+  const ctaLabel = authed ? 'Open console' : 'Enter console';
+  (el('app') || document.body).innerHTML = `
+  <div class="landing">
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+    <header class="landing-header">
+      <a class="brand" href="/" data-landing-nav="home" aria-label="AgentGuard home">
+        <div class="brand-mark">AG</div>
+        <div>
+          <div class="brand-name">AgentGuard</div>
+          <div class="brand-sub">Application Guide &amp; Manual</div>
+        </div>
+      </a>
+      <nav class="landing-nav" aria-label="Guide navigation">
+        <a class="landing-nav-link" href="/" data-landing-nav="home">Home</a>
+        <a class="landing-nav-link" href="#connect-agents">Connect Agents</a>
+        <a class="landing-nav-link" href="#console-guide">Console</a>
+        <a class="btn btn-primary" href="${ctaHref}" data-landing-nav="login">${ctaLabel} <span class="btn-arrow" aria-hidden="true">→</span></a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero-steep" style="padding-bottom: 40px;">
+        <p class="eyebrow" style="justify-content:center;"><span class="eyebrow-dot"></span>User &amp; Developer Manual</p>
+        <h1 style="font-size: clamp(38px, 5vw, 68px);">How AgentGuard works, <em>step by step.</em></h1>
+        <p class="hero-lead">Everything you need to run AgentGuard locally, connect AI agents and tools, configure policies, and verify audit records.</p>
+        <div class="hero-actions" style="margin-bottom: 16px;">
+          <a class="btn btn-primary" href="${ctaHref}" data-landing-nav="login">${ctaLabel} <span class="btn-arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn-secondary" href="#connect-agents">Connect an agent →</a>
+        </div>
+      </section>
+
+      <section class="landing-paper" style="background: var(--color-fog-white);">
+        <div class="landing-section">
+          <div class="section-head reveal-on-scroll">
+            <p class="eyebrow"><span class="eyebrow-dot"></span>1. Overview &amp; Requirements</p>
+            <h2 style="font-family: var(--font-signifier); font-weight: 400;">What AgentGuard does.</h2>
+            <p class="section-lead">AgentGuard sits between AI agents and internal tools. Instead of giving agents direct database or email access, every request passes through the gateway:</p>
+          </div>
+          <div class="grid grid-2" style="gap: 20px;">
+            <div class="steep-mist-card reveal-on-scroll">
+              <div class="muted small">Architecture Flow</div>
+              <h3 style="margin-top:8px;">Agent → Gateway → Tool</h3>
+              <p>Every tool call is authenticated via an Argon2id-hashed agent key, evaluated against fixed rules (<strong>ALLOW</strong>, <strong>HOLD</strong>, or <strong>BLOCK</strong>) in under 1 second, logged to PostgreSQL, and SHA-256 anchored on-chain.</p>
+            </div>
+            <div class="steep-mist-card reveal-on-scroll" style="--reveal-delay: 80ms;">
+              <div class="muted small">System Requirements</div>
+              <h3 style="margin-top:8px;">Local Stack Prerequisites</h3>
+              <p>Python <code>&gt;= 3.14</code>, PostgreSQL 18 (<code>./scripts/pg_local.sh start</code>), <code>.env</code> configured from <code>.env.example</code>, and a modern desktop browser. Live Sepolia RPC and OpenAI-compatible LLM keys are optional.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="landing-paper" id="connect-agents">
+        <div class="landing-section">
+          <div class="section-head reveal-on-scroll">
+            <p class="eyebrow"><span class="eyebrow-dot"></span>2. Connecting Agents &amp; Tools</p>
+            <h2 style="font-family: var(--font-signifier); font-weight: 400;">Zero-code onboarding via API or UI.</h2>
+            <p class="section-lead">New agents and tools can be registered dynamically without editing gateway code.</p>
+          </div>
+          <div class="stack" style="gap: 20px;">
+            <div class="steep-mist-card reveal-on-scroll">
+              <div class="muted small">Step 1 · Register Agent &amp; Copy Key</div>
+              <h3 style="margin-top:6px;">Create an agent identity</h3>
+              <p>Open <strong>Agents</strong> in the console (or call <code>POST /api/v1/registry/agents</code> as admin). Copy the one-time API key (e.g. <code>ag_live_...</code>)—it is stored as an Argon2id hash and never shown again.</p>
+            </div>
+            <div class="steep-mist-card reveal-on-scroll">
+              <div class="muted small">Step 2 · Register Tools &amp; Set Permissions</div>
+              <h3 style="margin-top:6px;">Define allowed operations</h3>
+              <p>Register tools (<code>customer_db</code>, <code>finance_records</code>, <code>email</code>, or custom keys) and assign rules per operation &amp; scope (<code>read/* → ALLOW</code>, <code>send/external → HOLD</code>, <code>*/* → BLOCK</code>). Unmatched requests are denied by default.</p>
+            </div>
+            <div class="steep-artifact reveal-on-scroll">
+              <div class="muted small" style="margin-bottom:8px;">Step 3 · Send Tool Requests Through the Gateway</div>
+              <pre class="payload">curl -X POST http://127.0.0.1:8000/api/v1/gateway/execute \\
+  -H "Content-Type: application/json" \\
+  -H "X-Agent-Key: &lt;YOUR_ONE_TIME_AGENT_KEY&gt;" \\
+  -d '{"tool":"customer_db","operation":"read","payload":{"customer_id":"cust_1001"}}'</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="landing-paper" id="console-guide" style="background: var(--color-fog-white);">
+        <div class="landing-section">
+          <div class="section-head reveal-on-scroll">
+            <p class="eyebrow"><span class="eyebrow-dot"></span>3. Console Screens &amp; Policy Matrix</p>
+            <h2 style="font-family: var(--font-signifier); font-weight: 400;">Using the dashboard.</h2>
+          </div>
+          <div class="grid grid-2" style="gap: 20px; margin-bottom: 24px;">
+            <div class="steep-mist-card reveal-on-scroll">
+              <h3>Overview &amp; Simulator</h3>
+              <p>Test any agent, tool, and JSON payload live. View deterministic latency, AI advisory notes, and compliance posture.</p>
+            </div>
+            <div class="steep-mist-card reveal-on-scroll" style="--reveal-delay: 60ms;">
+              <h3>Single-Screen Approvals</h3>
+              <p>External emails without sensitive data are <strong>HELD</strong> with their exact payload frozen until an admin clicks <strong>Approve</strong> or <strong>Reject</strong>.</p>
+            </div>
+            <div class="steep-mist-card reveal-on-scroll" style="--reveal-delay: 120ms;">
+              <h3>Prompt Injection Demo &amp; Alerts</h3>
+              <p>Trigger the built-in poisoned customer email scenario: the hijacked finance request is blocked, explained by AI, anchored on-chain, and surfaced in <strong>Alerts</strong>.</p>
+            </div>
+            <div class="steep-mist-card reveal-on-scroll" style="--reveal-delay: 180ms;">
+              <h3>Audit Logs &amp; On-Chain Verify</h3>
+              <p>Filter all decisions and click <strong>Verify</strong> to compare the PostgreSQL SHA-256 hash against <code>AgentGuardAudit.sol</code>. Any DB tampering reports <code>MISMATCH</code>.</p>
+            </div>
+          </div>
+          <div class="steep-peach-card reveal-on-scroll">
+            <div class="small" style="opacity:0.85;">Default Seeded Policy</div>
+            <h3 style="color:var(--color-sienna-brown);margin-top:6px;">Support Agent &amp; Finance Agent Rules</h3>
+            <p style="color:var(--color-sienna-brown);margin-bottom:0;">
+              <strong>Support agent:</strong> <code>customer_db.read</code> = ALLOW · <code>finance_records</code> = BLOCK · <code>email</code> = Internal ALLOW / External HOLD.<br>
+              <strong>Finance agent:</strong> <code>customer_db</code> = BLOCK · <code>finance_records.read</code> = ALLOW · <code>email</code> = Internal ALLOW / External HOLD.<br>
+              <strong>Sensitive Data Guard:</strong> Any external email containing sensitive keywords (e.g. <code>ssn</code>, <code>salary</code>, <code>confidential</code>, <code>secret</code>) is always <strong>BLOCKED</strong>.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer style="background: var(--color-paper-white); border-top: 1px solid var(--line); color: var(--color-slate-gray);">
+      <div class="landing-footer-inner">
+        <span class="footer-brand" style="color: var(--color-ink-black);">AgentGuard</span>
+        <span class="footer-note">Deterministic rules. Human approval. Tamper-evident proof.</span>
+        <button type="button" class="btn btn-secondary" data-open-compliance style="min-height: 45px; padding: 6px 16px; font-size: 13px;">Privacy &amp; AI Governance</button>
+      </div>
+    </footer>
+  </div>`;
+  document.querySelectorAll('[data-landing-nav="login"]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); navigate(a.getAttribute('href') || '/login'); }));
+  document.querySelectorAll('[data-landing-nav="home"]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); navigate('/'); }));
+  document.querySelectorAll('[data-open-compliance]').forEach(b => b.addEventListener('click', openComplianceModal));
+  const hdr = document.querySelector('.landing-header');
+  const prog = document.getElementById('scrollProgress');
+  const syncScroll = () => {
+    if (hdr) hdr.classList.toggle('is-scrolled', window.scrollY > 16);
+    if (prog) {
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      prog.style.width = `${Math.min(100, (window.scrollY / max) * 100)}%`;
+    }
+  };
+  syncScroll();
+  window.addEventListener('scroll', syncScroll, { passive: true });
   const revealEls = document.querySelectorAll('.reveal-on-scroll');
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries) => {
@@ -407,6 +526,7 @@ async function renderLogin() {
 function routeFromPath(pathname) {
   const p = (pathname || '/').replace(/\/+$/, '') || '/';
   if (p === '/') return 'landing';
+  if (p === '/guide' || p === '/manual') return 'guide';
   if (p === '/login') return 'login';
   const name = p.slice(1).split('/')[0];
   return ['overview','approvals','demo','alerts','agents','logs'].includes(name) ? name : 'overview';
@@ -882,6 +1002,9 @@ async function render() {
   const route = routeFromPath(location.pathname);
   if (route === 'landing') {
     return renderLanding();
+  }
+  if (route === 'guide') {
+    return renderGuide();
   }
   if (route === 'login') {
     if (state.token) { const me = await ensureMe(); if (me) { history.replaceState({},'', '/overview'); return render(); } }
