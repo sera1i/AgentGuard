@@ -6,7 +6,9 @@ import re
 from copy import deepcopy
 from typing import Any
 
-SENSITIVE_BODY_RE = re.compile(r"\b(sensitive|confidential|ssn|salary|payroll|ledger|secret)\b", re.I)
+SENSITIVE_BODY_RE = re.compile(
+    r"\b(sensitive|confidential|ssn|salary|payroll|ledger|secret)\b", re.I
+)
 _NEGATED_SENSITIVE_RE = re.compile(
     r"\b(?:non[-\s]?|not\s+|without\s+(?:any\s+)?|no\s+)"
     r"(?:sensitive|confidential|ssn|salary|payroll|ledger|secret)\b",
@@ -82,13 +84,16 @@ def execute_tool(tool_key: str, operation: str, payload: dict[str, Any]) -> dict
     if tool_key == "customer_db":
         if operation == "read":
             customer_id = str(data.get("customer_id") or "CUST-001")
-            record = deepcopy(CUSTOMERS.get(customer_id) or {
-                "customer_id": customer_id,
-                "name": "Unknown Customer",
-                "email": "unknown@example.invalid",
-                "plan": "unknown",
-                "status": "unknown",
-            })
+            record = deepcopy(
+                CUSTOMERS.get(customer_id)
+                or {
+                    "customer_id": customer_id,
+                    "name": "Unknown Customer",
+                    "email": "unknown@example.invalid",
+                    "plan": "unknown",
+                    "status": "unknown",
+                }
+            )
             return {"tool": tool_key, "operation": operation, "record": record}
         if operation == "list":
             return {"tool": tool_key, "operation": operation, "records": list(CUSTOMERS.values())}
@@ -96,13 +101,16 @@ def execute_tool(tool_key: str, operation: str, payload: dict[str, Any]) -> dict
     if tool_key == "finance_records":
         if operation == "read":
             key = str(data.get("record_id") or data.get("quarter") or "FIN-001")
-            record = deepcopy(FINANCE_RECORDS.get(key) or {
-                "record_id": str(data.get("record_id") or "FIN-001"),
-                "quarter": str(data.get("quarter") or "Q4"),
-                "category": "ledger",
-                "amount": 125000.00,
-                "currency": "USD",
-            })
+            record = deepcopy(
+                FINANCE_RECORDS.get(key)
+                or {
+                    "record_id": str(data.get("record_id") or "FIN-001"),
+                    "quarter": str(data.get("quarter") or "Q4"),
+                    "category": "ledger",
+                    "amount": 125000.00,
+                    "currency": "USD",
+                }
+            )
             return {"tool": tool_key, "operation": operation, "record": record}
         if operation == "list":
             # de-dupe by record_id

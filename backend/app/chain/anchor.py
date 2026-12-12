@@ -12,7 +12,9 @@ from app.config import Settings, get_settings
 from app.db.models import ChainRecord
 
 
-def anchor_pending_records(db: Session, settings: Settings | None = None, limit: int = 50) -> dict[str, int]:
+def anchor_pending_records(
+    db: Session, settings: Settings | None = None, limit: int = 50
+) -> dict[str, int]:
     """Anchor pending records.
 
     - tester mode: marks records CONFIRMED locally (deterministic, no RPC dependency)
@@ -60,7 +62,9 @@ def anchor_pending_records(db: Session, settings: Settings | None = None, limit:
     for rec in rows:
         rec.status = "CONFIRMED"
         rec.attempts += 1
-        rec.contract_address = rec.contract_address or (cfg.eth_contract_address or "0x" + "11" * 20)
+        rec.contract_address = rec.contract_address or (
+            cfg.eth_contract_address or "0x" + "11" * 20
+        )
         rec.tx_hash = rec.tx_hash or ("0x" + "cd" * 32)
         rec.block_number = rec.block_number or 1
         rec.on_chain_timestamp = rec.on_chain_timestamp or int(now.timestamp())

@@ -6,7 +6,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.approvals.schemas import ApprovalDecisionRequest, ApprovalDecisionResponse, ApprovalListResponse
+from app.approvals.schemas import (
+    ApprovalDecisionRequest,
+    ApprovalDecisionResponse,
+    ApprovalListResponse,
+)
 from app.approvals.service import decide_approval, list_approvals
 from app.auth.dependencies import get_current_user, require_admin
 from app.db.models import User
@@ -42,5 +46,7 @@ def post_reject(
     admin: Annotated[User, Depends(require_admin)],
     db: Annotated[Session, Depends(get_db)],
 ) -> ApprovalDecisionResponse:
-    result = decide_approval(db, approval_id=approval_id, approve=False, actor=admin, note=body.note)
+    result = decide_approval(
+        db, approval_id=approval_id, approve=False, actor=admin, note=body.note
+    )
     return ApprovalDecisionResponse(**result)

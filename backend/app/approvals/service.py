@@ -35,7 +35,9 @@ def _approval_to_out(approval: Approval, log: RequestLog | None) -> dict[str, An
 
 
 def list_approvals(db: Session, status_filter: str | None = None) -> list[dict[str, Any]]:
-    stmt = select(Approval, RequestLog).outerjoin(RequestLog, RequestLog.id == Approval.request_log_id)
+    stmt = select(Approval, RequestLog).outerjoin(
+        RequestLog, RequestLog.id == Approval.request_log_id
+    )
     normalized = (status_filter or "").strip().upper()
     if normalized and normalized != "ALL":
         stmt = stmt.where(Approval.status == normalized)

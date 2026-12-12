@@ -27,7 +27,7 @@ def verify_secret(plain: str, hashed: str) -> bool:
         return False
     try:
         return _password_hasher.verify(hashed, plain)
-    except (VerifyMismatchError, VerificationError, InvalidHashError):
+    except VerifyMismatchError, VerificationError, InvalidHashError:
         return False
 
 

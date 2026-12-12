@@ -49,7 +49,9 @@ def evaluate_policy(
     scope = infer_scope(tool_key, operation, payload)
 
     if tool is None or not tool.is_active:
-        return DecisionResult("BLOCK", f"Tool '{tool_key}' is not registered or inactive", scope, None)
+        return DecisionResult(
+            "BLOCK", f"Tool '{tool_key}' is not registered or inactive", scope, None
+        )
 
     if operation not in tool.operations and operation != "*":
         return DecisionResult(
@@ -96,7 +98,12 @@ def evaluate_policy(
     decision = best.decision
 
     # Sensitive external email must never be merely HELD.
-    if tool_key == "email" and operation == "send" and scope == "external" and has_sensitive_marker(payload):
+    if (
+        tool_key == "email"
+        and operation == "send"
+        and scope == "external"
+        and has_sensitive_marker(payload)
+    ):
         return DecisionResult(
             "BLOCK",
             "External email contains sensitive markers; blocked by deterministic policy",
@@ -143,7 +150,9 @@ def execute_gateway_request(
     """Run policy -> (optional execution) -> audit log -> chain enqueue atomically."""
     started = time.perf_counter()
     safe_payload = payload or {}
-    decision_result = evaluate_policy(db, agent=agent, tool_key=tool_key, operation=operation, payload=safe_payload)
+    decision_result = evaluate_policy(
+        db, agent=agent, tool_key=tool_key, operation=operation, payload=safe_payload
+    )
     policy_ms = round((time.perf_counter() - started) * 1000.0, 3)
 
     request_id = uuid4()
@@ -158,7 +167,11 @@ def execute_gateway_request(
     if decision_result.decision == "ALLOW":
         tool_result = execute_tool(tool_key, operation, safe_payload)
         # if email scope inferred as internal/external, preserve in result
-        if isinstance(tool_result, dict) and "scope" not in tool_result and decision_result.scope != "*":
+        if (
+            isinstance(tool_result, dict)
+            and "scope" not in tool_result
+            and decision_result.scope != "*"
+        ):
             tool_result["scope"] = decision_result.scope
     else:
         settings = get_settings()
@@ -214,12 +227,17 @@ def execute_gateway_request(
     db.flush()
 
     if decision_result.decision in {"BLOCK", "HOLD"}:
-        alert_type = "PROMPT_INJECTION" if has_sensitive_marker(safe_payload) else "POLICY_VIOLATION"
+        alert_type = (
+            "PROMPT_INJECTION" if has_sensitive_marker(safe_payload) else "POLICY_VIOLATION"
+        )
         severity = "HIGH" if decision_result.decision == "BLOCK" else "MEDIUM"
         if alert_type == "PROMPT_INJECTION":
             title = "Prompt injection attempt blocked"
         else:
-            title = f"{decision_result.decision.title()} decision for {agent.slug} on {tool_key}.{operation}"
+            title = (
+                f"{decision_result.decision.title()} decision for "
+                f"{agent.slug} on {tool_key}.{operation}"
+            )
         db.add(
             Alert(
                 request_log_id=log.id,
@@ -275,5 +293,7 @@ def execute_gateway_request(
 def get_agent_by_slug_or_404(db: Session, agent_slug: str) -> Agent:
     agent = db.scalar(select(Agent).where(Agent.slug == agent_slug))
     if agent is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Agent '{agent_slug}' not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=f"Agent '{agent_slug}' not found"
+        )
     return agent

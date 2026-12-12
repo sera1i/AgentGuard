@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 import os
+from typing import Any
 
 import httpx
 
 from app.config import Settings
-
 
 FALLBACK_EXPLANATION = (
     "Policy decision was enforced deterministically. The AI investigator was unavailable, "
@@ -18,7 +16,16 @@ FALLBACK_EXPLANATION = (
 )
 
 
-def _build_prompt(*, agent_slug: str, tool_key: str, operation: str, scope: str, decision: str, reason: str, payload: dict[str, Any]) -> list[dict[str, str]]:
+def _build_prompt(
+    *,
+    agent_slug: str,
+    tool_key: str,
+    operation: str,
+    scope: str,
+    decision: str,
+    reason: str,
+    payload: dict[str, Any],
+) -> list[dict[str, str]]:
     # Do not include secrets; payload may contain business data but system is demo/local.
     user = (
         f"Agent: {agent_slug}\n"
@@ -28,11 +35,17 @@ def _build_prompt(*, agent_slug: str, tool_key: str, operation: str, scope: str,
         f"Decision: {decision}\n"
         f"Policy reason: {reason}\n"
         f"Payload: {payload}\n\n"
-        "Explain concisely (2-4 sentences) why this action was blocked or held, the risk, and what an admin should verify. "
+        "Explain concisely (2-4 sentences) why this action was blocked or held, the risk, "
+        "and what an admin should verify. "
         "Do NOT suggest executing the action. Do NOT override the decision."
     )
     return [
-        {"role": "system", "content": "You are a security analyst for an AI agent gateway. Be factual and concise."},
+        {
+            "role": "system",
+            "content": (
+                "You are a security analyst for an AI agent gateway. Be factual and concise."
+            ),
+        },
         {"role": "user", "content": user},
     ]
 
@@ -65,8 +78,9 @@ def investigate_decision(
         # Local/demo fallback when no mock server configured.
         if not base_url:
             msg = (
-                f"{decision}: Policy prevented execution for agent '{agent_slug}' on {tool_key}.{operation} "
-                f"(scope={scope}). Reason: {reason}. Admin review is required before any risky action proceeds."
+                f"{decision}: Policy prevented execution for agent '{agent_slug}' on "
+                f"{tool_key}.{operation} (scope={scope}). Reason: {reason}. "
+                "Admin review is required before any risky action proceeds."
             )
             return "COMPLETED", msg
         # If a mock server is configured, use the HTTP path below.

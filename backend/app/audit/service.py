@@ -81,7 +81,9 @@ def list_request_logs(
 
 
 def list_permission_changes(db: Session) -> list[dict[str, Any]]:
-    rows = list(db.scalars(select(PermissionChange).order_by(PermissionChange.created_at.desc()).limit(200)))
+    rows = list(
+        db.scalars(select(PermissionChange).order_by(PermissionChange.created_at.desc()).limit(200))
+    )
     return [
         {
             "id": str(r.id),
@@ -104,9 +106,24 @@ def list_permission_changes(db: Session) -> list[dict[str, Any]]:
 
 def get_chain_status(db: Session) -> dict[str, Any]:
     settings = get_settings()
-    pending = db.scalar(select(func.count()).select_from(ChainRecord).where(ChainRecord.status == "PENDING")) or 0
-    confirmed = db.scalar(select(func.count()).select_from(ChainRecord).where(ChainRecord.status == "CONFIRMED")) or 0
-    failed = db.scalar(select(func.count()).select_from(ChainRecord).where(ChainRecord.status == "FAILED")) or 0
+    pending = (
+        db.scalar(
+            select(func.count()).select_from(ChainRecord).where(ChainRecord.status == "PENDING")
+        )
+        or 0
+    )
+    confirmed = (
+        db.scalar(
+            select(func.count()).select_from(ChainRecord).where(ChainRecord.status == "CONFIRMED")
+        )
+        or 0
+    )
+    failed = (
+        db.scalar(
+            select(func.count()).select_from(ChainRecord).where(ChainRecord.status == "FAILED")
+        )
+        or 0
+    )
     total = pending + confirmed + failed
     contract_address = settings.eth_contract_address or ("0x" + "11" * 20)
     return {
@@ -141,7 +158,9 @@ def retry_failed_chain_records(db: Session) -> dict[str, Any]:
     }
 
 
-def _compute_for_chain_record(db: Session, record: ChainRecord) -> tuple[str | None, dict[str, Any] | None]:
+def _compute_for_chain_record(
+    db: Session, record: ChainRecord
+) -> tuple[str | None, dict[str, Any] | None]:
     if record.record_type == "REQUEST_LOG":
         log = db.get(RequestLog, record.target_id)
         if log is None:
@@ -188,16 +207,23 @@ def _compute_for_chain_record(db: Session, record: ChainRecord) -> tuple[str | N
 
 def verify_record(db: Session, *, record_type: str, target_id: UUID) -> dict[str, Any]:
     record = db.scalar(
-        select(ChainRecord).where(ChainRecord.record_type == record_type, ChainRecord.target_id == target_id)
+        select(ChainRecord).where(
+            ChainRecord.record_type == record_type, ChainRecord.target_id == target_id
+        )
     )
     settings = get_settings()
 
-    # Local/tester fallback: if no chain record exists yet but target exists, create a pending-like virtual response.
+    # Local/tester fallback: if no chain record exists yet but target exists,
+    # return a pending-like virtual response.
     if record is None:
         if record_type == "REQUEST_LOG" and db.get(RequestLog, target_id) is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Request log not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Request log not found"
+            )
         if record_type == "PERMISSION_CHANGE" and db.get(PermissionChange, target_id) is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Permission change not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Permission change not found"
+            )
         return {
             "record_type": record_type,
             "target_id": str(target_id),
@@ -222,7 +248,9 @@ def verify_record(db: Session, *, record_type: str, target_id: UUID) -> dict[str
     simulated_outage = (record.last_error or "").startswith("Simulated RPC outage")
     if settings.eth_mode == "tester" and record.status != "FAILED" and not simulated_outage:
         record.status = "CONFIRMED"
-        record.contract_address = record.contract_address or (settings.eth_contract_address or "0x" + "11" * 20)
+        record.contract_address = record.contract_address or (
+            settings.eth_contract_address or "0x" + "11" * 20
+        )
         record.tx_hash = record.tx_hash or ("0x" + "ab" * 32)
         record.block_number = record.block_number or 1
         record.on_chain_timestamp = record.on_chain_timestamp or int(record.created_at.timestamp())
@@ -232,7 +260,9 @@ def verify_record(db: Session, *, record_type: str, target_id: UUID) -> dict[str
 
     on_chain_hash = record.payload_hash_hex
     verified = record.status == "CONFIRMED" and computed_hash.lower() == on_chain_hash.lower()
-    verify_status = "VERIFIED" if verified else ("MISMATCH" if record.status == "CONFIRMED" else record.status)
+    verify_status = (
+        "VERIFIED" if verified else ("MISMATCH" if record.status == "CONFIRMED" else record.status)
+    )
 
     out = {
         "record_type": record.record_type,

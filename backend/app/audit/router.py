@@ -6,8 +6,19 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.audit.schemas import AuditLogListResponse, ChainStatusResponse, PermissionChangeListResponse, VerifyResponse
-from app.audit.service import get_chain_status, list_permission_changes, list_request_logs, retry_failed_chain_records, verify_record
+from app.audit.schemas import (
+    AuditLogListResponse,
+    ChainStatusResponse,
+    PermissionChangeListResponse,
+    VerifyResponse,
+)
+from app.audit.service import (
+    get_chain_status,
+    list_permission_changes,
+    list_request_logs,
+    retry_failed_chain_records,
+    verify_record,
+)
 from app.auth.dependencies import get_current_user, require_admin
 from app.db.models import User
 from app.db.session import get_db
@@ -27,7 +38,18 @@ def get_audit_logs(
     limit: int = 50,
     offset: int = 0,
 ) -> AuditLogListResponse:
-    return AuditLogListResponse(items=list_request_logs(db, agent=agent, tool=tool, decision=decision, chain_status=chain_status, q=q, limit=limit, offset=offset))
+    return AuditLogListResponse(
+        items=list_request_logs(
+            db,
+            agent=agent,
+            tool=tool,
+            decision=decision,
+            chain_status=chain_status,
+            q=q,
+            limit=limit,
+            offset=offset,
+        )
+    )
 
 
 @router.get("/logs/{log_id}/verify", response_model=VerifyResponse)

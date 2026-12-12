@@ -34,7 +34,9 @@ class EVMAnchorClient:
 
         self.w3 = Web3(Web3.HTTPProvider(settings.eth_rpc_url, request_kwargs={"timeout": 20}))
         self.contract_address = self.w3.to_checksum_address(settings.eth_contract_address)
-        self.account = self.w3.eth.account.from_key(settings.eth_backend_private_key.get_secret_value())
+        self.account = self.w3.eth.account.from_key(
+            settings.eth_backend_private_key.get_secret_value()
+        )
         self.chain_id = int(settings.eth_chain_id)
         self.abi: list[dict[str, Any]] = [
             {
@@ -70,7 +72,9 @@ class EVMAnchorClient:
         return b
 
     def get_record(self, record_id_hex: str) -> tuple[str, int, bool]:
-        data_hash, ts, exists = self.contract.functions.getRecord(self._to_bytes32(record_id_hex)).call()
+        data_hash, ts, exists = self.contract.functions.getRecord(
+            self._to_bytes32(record_id_hex)
+        ).call()
         return ("0x" + bytes(data_hash).hex(), int(ts), bool(exists))
 
     def anchor(self, record_id_hex: str, payload_hash_hex: str) -> AnchorResult:

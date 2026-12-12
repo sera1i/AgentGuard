@@ -102,8 +102,7 @@ def test_agent_key_auth_active_invalid_and_disabled_rejection(
         # Missing / malformed / unknown prefix / wrong secret -> 401
         assert tc.get("/_test/agent-whoami").status_code == 401
         assert (
-            tc.get("/_test/agent-whoami", headers={"X-Agent-Key": "bad-format"}).status_code
-            == 401
+            tc.get("/_test/agent-whoami", headers={"X-Agent-Key": "bad-format"}).status_code == 401
         )
         assert (
             tc.get(
@@ -114,8 +113,7 @@ def test_agent_key_auth_active_invalid_and_disabled_rejection(
         )
         wrong_secret = f"{prefix}_{'f' * 48}"
         assert (
-            tc.get("/_test/agent-whoami", headers={"X-Agent-Key": wrong_secret}).status_code
-            == 401
+            tc.get("/_test/agent-whoami", headers={"X-Agent-Key": wrong_secret}).status_code == 401
         )
 
         # Disable agent -> valid key gets 403, wrong secret still gets 401 (no enumeration)
@@ -129,8 +127,7 @@ def test_agent_key_auth_active_invalid_and_disabled_rejection(
 
         assert tc.get("/_test/agent-whoami", headers={"X-Agent-Key": raw_cred}).status_code == 403
         assert (
-            tc.get("/_test/agent-whoami", headers={"X-Agent-Key": wrong_secret}).status_code
-            == 401
+            tc.get("/_test/agent-whoami", headers={"X-Agent-Key": wrong_secret}).status_code == 401
         )
 
 
