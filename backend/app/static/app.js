@@ -65,9 +65,20 @@ function layout(active, content) {
     </aside>
     <main class="main">
       <header class="topbar">
-        <button id="menuToggle" class="btn btn-secondary mobile-only" type="button" aria-expanded="false">Menu</button>
-        <div class="topbar-title">${esc(nav.find(n=>n[0]===active)?.[1]||'AgentGuard')}</div>
-        <div class="topbar-meta"><span class="muted">Signed in as</span> <strong>${esc(user?.username||'')}</strong> <span class="role-pill">${esc(role||'')}</span></div>
+        <div class="topbar-left">
+          <button id="menuToggle" class="btn btn-secondary mobile-only" type="button" aria-expanded="false">Menu</button>
+          <div class="topbar-breadcrumb">
+            <span class="muted">AgentGuard</span>
+            <span class="topbar-sep" aria-hidden="true">/</span>
+            <span class="topbar-title">${esc(nav.find(n=>n[0]===active)?.[1]||'Console')}</span>
+          </div>
+        </div>
+        <div class="topbar-meta">
+          <span class="topbar-status-pill"><span class="steep-live-dot" aria-hidden="true"></span>Gateway active</span>
+          <span class="muted">Signed in as</span>
+          <strong>${esc(user?.username||'')}</strong>
+          <span class="role-pill">${esc(role||'')}</span>
+        </div>
       </header>
       <div class="content">${content}</div>
     </main>
