@@ -649,3 +649,20 @@ html, body, .landing, .app, .main, .login-page {
   -webkit-backdrop-filter: blur(16px) saturate(135%);
   border: 1px solid rgba(93, 42, 26, 0.12) !important;
 }
+
+/* ============ ANIMATED TOPOGRAPHIC BACKGROUND CANVAS ============ */
+#topoCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+}
+
+.landing, .app, .login-page {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+}
