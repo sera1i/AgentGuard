@@ -719,3 +719,65 @@ footer {
   background: transparent !important;
   border-top-color: rgba(93, 42, 26, 0.12) !important;
 }
+
+/* ============ WARM CREAM (#fdf5e6) TYPOGRAPHY & INK COLORS ============ */
+body {
+  color: #211812;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.hero-steep h1, .section-head h2, .landing-cta h2, .compliance-modal h2 {
+  font-family: "Source Serif 4", Georgia, ui-serif, serif !important;
+  color: #1f140d !important;
+  font-weight: 400;
+}
+
+.hero-steep h1 em {
+  color: #5d2a1a;
+  font-style: italic;
+}
+
+.page-header h1, .card-title, .stat-value, .brand-name, .user-name, .topbar-title {
+  color: #211812 !important;
+}
+
+.hero-lead, .section-lead, .page-header p, .stat-meta, .muted, .brand-sub, .user-role, .topbar-meta {
+  color: #6b5848 !important;
+}
+
+.eyebrow, .stat-label, th {
+  color: #7d6755 !important;
+}
+
+.eyebrow-dot, .steep-live-dot {
+  background: #5d2a1a !important;
+}
+
+.btn-primary, .btn-primary-dark, .btn-primary-paper, .nav-link.active, .sidebar .brand-mark {
+  background: #211812 !important;
+  border-color: #211812 !important;
+  color: #fdf5e6 !important;
+}
+
+.btn-primary:hover, .btn-primary-dark:hover, .btn-primary-paper:hover {
+  background: #3a291e !important;
+  border-color: #3a291e !important;
+}
+
+.btn-secondary, .landing-nav-link, .nav-link {
+  color: #211812 !important;
+}
+
+.nav-link {
+  color: #6b5848 !important;
+}
+
+.nav-link:hover {
+  color: #211812 !important;
+  background: rgba(93, 42, 26, 0.08) !important;
+}
+
+code, .mono, .hash, pre.payload {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #3b2a1e;
+}
