@@ -101,7 +101,7 @@ async function renderLanding() {
         <a class="landing-nav-link" href="#features">Capabilities</a>
         <a class="landing-nav-link" href="#how-it-works">Architecture</a>
         <a class="landing-nav-link" href="${ctaHref}" data-landing-nav="login">${signInLabel}</a>
-        <a class="btn btn-primary" href="${ctaHref}" data-landing-nav="login">${ctaLabel}</a>
+        <a class="btn btn-primary" href="${ctaHref}" data-landing-nav="login">${ctaLabel} <span class="btn-arrow" aria-hidden="true">→</span></a>
       </nav>
     </header>
 

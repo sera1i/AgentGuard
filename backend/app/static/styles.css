@@ -122,14 +122,39 @@ input[type="checkbox"] { width: 44px; height: 44px; min-height: 44px; margin: 0;
 .landing { min-height: 100vh; background: var(--color-paper-white); color: var(--color-ink-black); overflow-x: clip; }
 .landing-aurora { display: none; }
 .landing-header {
-  position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; padding: 24px;
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  position: sticky; top: 0; z-index: 20;
+  max-width: 1200px; margin: 0 auto; padding: 16px 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  background: var(--color-paper-white);
+  border-bottom: 1px solid transparent;
+  transition: border-color 200ms ease, padding 200ms ease;
 }
-.landing-nav { display: flex; align-items: center; gap: 16px; }
+.landing-header.is-scrolled {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  border-bottom-color: var(--line);
+}
+.landing-header .brand-mark {
+  background: var(--color-ink-black); color: var(--color-paper-white);
+  border: none; border-radius: 10px;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.landing-header .brand:hover .brand-mark { transform: scale(1.06); }
+.landing-nav { display: flex; align-items: center; gap: 20px; }
 .landing-nav-link {
-  font-size: 16px; color: var(--color-ink-black); text-decoration: none; padding: 4px 8px;
+  position: relative;
+  font-size: 15px; font-weight: 450; color: var(--color-slate-gray);
+  text-decoration: none; padding: 8px 4px; min-height: 45px;
+  display: inline-flex; align-items: center;
+  transition: color 180ms ease;
 }
-.landing-nav-link:hover { text-decoration: underline; }
+.landing-nav-link::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 8px; height: 1.5px;
+  background: var(--color-ink-black); transform: scaleX(0); transform-origin: left;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.landing-nav-link:hover { color: var(--color-ink-black); text-decoration: none; }
+.landing-nav-link:hover::after { transform: scaleX(1); }
 .steep-mist-card { background: var(--color-mist-gray); border-radius: 24px; padding: 28px 24px; border: none; }
 .steep-peach-card { background: var(--color-blush-peach); color: var(--color-sienna-brown); border-radius: 24px; padding: 40px; border: none; }
 .steep-artifact { background: var(--color-paper-white); border-radius: 20px; padding: 18px 20px; box-shadow: var(--shadow-subtle-3); text-align: left; }
