@@ -1,0 +1,728 @@
+const API = '/api/v1';
+const state = { token: localStorage.getItem('ag_token') || '', user: JSON.parse(localStorage.getItem('ag_user') || 'null') };
+
+function setAuth(token, user) {
+  state.token = token || ''; state.user = user || null;
+  if (token) { localStorage.setItem('ag_token', token); localStorage.setItem('ag_user', JSON.stringify(user)); }
+  else { localStorage.removeItem('ag_token'); localStorage.removeItem('ag_user'); }
+}
+function authHeaders() { return state.token ? { 'Authorization': `Bearer ${state.token}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' }; }
+async function api(path, opts={}) {
+  const res = await fetch(API + path, { ...opts, headers: { ...(opts.headers||{}), ...(opts.body ? {'Content-Type':'application/json'} : {}), ...(state.token?{'Authorization':`Bearer ${state.token}`}:{}) } });
+  const text = await res.text(); let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = { raw: text }; }
+  if (!res.ok) { const err = new Error((data && (data.detail||data.message)) || `HTTP ${res.status}`); err.status=res.status; err.data=data; throw err; }
+  return data;
+}
+function el(id){ return document.getElementById(id); }
+function esc(s){ return String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'); }
+function fmtMs(v){ return (typeof v==='number') ? `${v.toFixed(1)} ms` : ''; }
+function badge(text, kind){ const k=(kind||text||'').toLowerCase(); return `<span class="badge badge-${esc(k)}">${esc(text)}</span>`; }
+
+async function ensureMe() {
+  if (!state.token) return null;
+  try { const me = await api('/auth/me'); state.user = me; localStorage.setItem('ag_user', JSON.stringify(me)); return me; }
+  catch { setAuth('', null); return null; }
+}
+
+function layout(active, content) {
+  const user = state.user;
+  const role = user?.role || '';
+  const nav = [
+    ['overview','Overview'],['approvals','Approvals'],['demo','Prompt demo'],['alerts','Alerts'],['agents','Agents'],['logs','Audit logs']
+  ];
+  return `
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AG</div>
+        <div>
+          <div class="brand-name">AgentGuard</div>
+          <div class="brand-sub">Control plane for AI agents</div>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Primary">
+        ${nav.map(([k,label])=>`<a class="nav-link ${active===k?'active':''}" href="/${k}" data-route="${k}">${label}</a>`).join('')}
+      </nav>
+      <div class="sidebar-foot">
+        <div class="user-chip">
+          <div class="user-name">${esc(user?.username||'')}</div>
+          <div class="user-role">${esc(role)}${role==='viewer'?' (read-only)':''}</div>
+        </div>
+        <button id="logoutBtn" class="btn btn-secondary btn-block" type="button">Sign out</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <button id="menuToggle" class="btn btn-secondary mobile-only" type="button" aria-expanded="false">Menu</button>
+        <div class="topbar-title">${esc(nav.find(n=>n[0]===active)?.[1]||'AgentGuard')}</div>
+        <div class="topbar-meta"><span class="muted">Signed in as</span> <strong>${esc(user?.username||'')}</strong> <span class="role-pill">${esc(role||'')}</span></div>
+      </header>
+      <div class="content">${content}</div>
+    </main>
+  </div>`;
+}
+
+function bindShell() {
+  document.querySelectorAll('[data-route]').forEach(a=>a.addEventListener('click', (e)=>{ e.preventDefault(); navigate('/'+a.dataset.route); }));
+  const lb = el('logoutBtn'); if (lb) lb.addEventListener('click', async ()=>{ setAuth('',null); history.pushState({},'', '/login'); await render(); });
+  const mt = el('menuToggle'); if (mt) mt.addEventListener('click', ()=>{ document.querySelector('.sidebar').classList.toggle('open'); mt.setAttribute('aria-expanded', document.querySelector('.sidebar').classList.contains('open')?'true':'false'); });
+}
+
+async function renderLanding() {
+  document.body.dataset.theme = 'dark';
+  const authed = !!state.token;
+  const ctaHref = authed ? '/overview' : '/login';
+  const ctaLabel = authed ? 'Open console' : 'Enter console';
+  const signInLabel = authed ? 'Open console' : 'Sign in';
+  (el('app') || document.body).innerHTML = `
+  <div class="landing">
+    <div class="landing-aurora" aria-hidden="true">
+      <div class="aurora-glow aurora-glow-a"></div>
+      <div class="aurora-glow aurora-glow-b"></div>
+      <div class="aurora-grid"></div>
+    </div>
+    <header class="landing-header">
+      <a class="brand brand-on-dark" href="/" data-landing-nav="home" aria-label="AgentGuard home">
+        <div class="brand-mark brand-mark-glow">AG</div>
+        <div>
+          <div class="brand-name">AgentGuard</div>
+          <div class="brand-sub">Control plane for AI agents</div>
+        </div>
+      </a>
+      <nav class="landing-nav" aria-label="Landing">
+        <a class="landing-nav-link" href="#features">Capabilities</a>
+        <a class="landing-nav-link" href="#how-it-works">Flow</a>
+        <a class="btn btn-ghost-dark" href="${ctaHref}" data-landing-nav="login">${signInLabel}</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow eyebrow-dark"><span class="eyebrow-dot"></span>Policy before execution</p>
+          <h1 id="hero-title">Let agents work.<br><span class="hero-highlight">Keep the risk contained.</span></h1>
+          <p class="hero-lead">AgentGuard sits between your AI agents and real tools. Every action is checked by rules, paused for a human when needed, and recorded with proof you can verify.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary-dark" href="${ctaHref}" data-landing-nav="login">${ctaLabel}</a>
+            <a class="btn btn-ghost-dark" href="#how-it-works">See the flow</a>
+          </div>
+          <div class="hero-meta">
+            <span class="meta-item"><span class="meta-check" aria-hidden="true">✓</span>Decisions under 1 second</span>
+            <span class="meta-item"><span class="meta-check" aria-hidden="true">✓</span>Human approval gate</span>
+            <span class="meta-item"><span class="meta-check" aria-hidden="true">✓</span>Tamper-evident audit</span>
+          </div>
+        </div>
+        <div class="hero-panel" aria-label="Example decision">
+          <div class="panel-card panel-card-dark">
+            <div class="panel-head">
+              <div class="panel-head-left">
+                <span class="panel-dot"></span>
+                <span class="panel-title">Live decision</span>
+              </div>
+              <span class="badge badge-hold">HOLD</span>
+            </div>
+            <div class="panel-kv">
+              <div class="k">Agent</div><div class="v mono">support_agent</div>
+              <div class="k">Tool</div><div class="v mono">email.send</div>
+              <div class="k">Scope</div><div class="v"><span class="scope-pill scope-external">external</span></div>
+              <div class="k">Reason</div><div class="v">Outbound action needs human review before execution.</div>
+            </div>
+            <div class="panel-trace">
+              <div class="trace-step"><span class="trace-num">1</span><span class="trace-label">Request intercepted</span><span class="trace-state state-done">done</span></div>
+              <div class="trace-step"><span class="trace-num trace-num-active">2</span><span class="trace-label">Policy rule evaluated</span><span class="trace-state state-hold">hold</span></div>
+              <div class="trace-step"><span class="trace-num">3</span><span class="trace-label">AI note generated</span><span class="trace-state state-done">advisory</span></div>
+              <div class="trace-step"><span class="trace-num">4</span><span class="trace-label">Audit hash anchored</span><span class="trace-state state-done">verified</span></div>
+            </div>
+          </div>
+          <p class="panel-caption">The model can explain. It cannot override the rule.</p>
+        </div>
+      </section>
+
+      <section class="landing-paper" id="features" aria-labelledby="features-title">
+        <div class="landing-section">
+          <div class="section-head">
+            <p class="eyebrow"><span class="eyebrow-dot eyebrow-dot-light"></span>Capabilities</p>
+            <h2 id="features-title">Built for real agent risk.</h2>
+            <p class="section-lead">Simple controls, clear outcomes, and proof for every decision.</p>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-icon feature-icon-violet">01</div>
+              <h3>Rules, not vibes</h3>
+              <p>Every request is resolved as <strong>ALLOW</strong>, <strong>HOLD</strong>, or <strong>BLOCK</strong> by deterministic policy. No prompt can talk its way past a rule.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon feature-icon-peach">02</div>
+              <h3>A human when it matters</h3>
+              <p>Risky actions pause for review. The exact request payload is frozen so an admin approves what will actually run.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon feature-icon-sky">03</div>
+              <h3>Proof, not promises</h3>
+              <p>Each decision is hashed with SHA-256 and anchored on-chain. If a record is changed, verification catches it.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon feature-icon-ink">04</div>
+              <h3>Explanations you can read</h3>
+              <p>An AI investigator summarizes blocked or held actions in plain language. Helpful context, never the final authority.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="landing-paper landing-paper-alt" id="how-it-works" aria-labelledby="how-title">
+        <div class="landing-section">
+          <div class="section-head">
+            <p class="eyebrow"><span class="eyebrow-dot eyebrow-dot-light"></span>The flow</p>
+            <h2 id="how-title">One gate in front of every tool call.</h2>
+          </div>
+          <div class="steps-grid">
+            <div class="step-card"><div class="step-num">1</div><h3>Intercept</h3><p>The agent asks to use a tool. AgentGuard receives the request first.</p></div>
+            <div class="step-card"><div class="step-num">2</div><h3>Decide</h3><p>A policy rule returns ALLOW, HOLD, or BLOCK in under a second.</p></div>
+            <div class="step-card"><div class="step-num">3</div><h3>Record</h3><p>The decision is logged, hashed, and anchored for later verification.</p></div>
+            <div class="step-card"><div class="step-num">4</div><h3>Review</h3><p>Admins handle approvals and alerts from one clear console.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="landing-paper">
+        <div class="landing-section landing-cta">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-dot eyebrow-dot-light"></span>Ready when you are</p>
+            <h2 id="cta-title">See the gateway make a decision.</h2>
+            <p class="section-lead">Run the simulator, trigger the prompt-injection demo, and verify an audit record end to end.</p>
+          </div>
+          <a class="btn btn-primary-paper" href="${ctaHref}" data-landing-nav="login">${authed ? 'Open console' : 'Enter console'}</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="landing-footer-dark">
+      <div class="landing-footer-inner">
+        <span class="footer-brand">AgentGuard</span>
+        <span class="footer-note">Rules decide. Humans approve. Proof remains.</span>
+      </div>
+    </footer>
+  </div>`;
+  document.querySelectorAll('[data-landing-nav="login"]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); navigate(a.getAttribute('href') || '/login'); }));
+  document.querySelectorAll('[data-landing-nav="home"]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); navigate('/'); }));
+}
+
+async function renderLogin() {
+  document.body.dataset.theme = 'light';
+  (el('app') || document.body).innerHTML = `
+  <div class="login-page">
+    <div class="login-panel-wrap">
+      <div class="login-panel">
+        <a class="brand brand-on-dark brand-link" href="/" id="loginBrandLink">
+          <div class="brand-mark brand-mark-glow">AG</div>
+          <div>
+            <div class="brand-name">AgentGuard</div>
+            <div class="brand-sub">Control plane for AI agents</div>
+          </div>
+        </a>
+        <p class="eyebrow eyebrow-dark" style="margin-top:28px;"><span class="eyebrow-dot"></span>Operator access</p>
+        <h1>Sign in to the console.</h1>
+        <p class="login-lead">Review decisions, approve held actions, and verify the audit trail.</p>
+        <form id="loginForm" class="form" novalidate>
+          <label class="field"><span class="label">Username</span><input id="username" name="username" type="text" autocomplete="username" placeholder="admin" required /></label>
+          <label class="field"><span class="label">Password</span><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required /></label>
+          <div id="loginError" class="form-error" role="alert" aria-live="polite"></div>
+          <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+        </form>
+        <div class="login-note">Policy decisions are deterministic. AI explanations are advisory only.</div>
+        <p class="small" style="margin-top:16px;"><a class="text-link-dark" href="/" id="backHomeLink">← Back to home</a></p>
+      </div>
+      <div class="login-aside">
+        <div class="aside-card">
+          <p class="eyebrow eyebrow-dark"><span class="eyebrow-dot"></span>What you can do</p>
+          <h2 class="aside-title">Every action, under control.</h2>
+          <ul class="checklist checklist-dark">
+            <li><span class="check-dot"></span><span>See ALLOW / HOLD / BLOCK decisions in real time</span></li>
+            <li><span class="check-dot"></span><span>Approve risky actions with the full payload frozen</span></li>
+            <li><span class="check-dot"></span><span>Verify SHA-256 audit hashes against on-chain records</span></li>
+            <li><span class="check-dot"></span><span>Run the prompt-injection demo and inspect alerts</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  const brand = el('loginBrandLink'); if (brand) brand.addEventListener('click', (e)=>{ e.preventDefault(); navigate('/'); });
+  const back = el('backHomeLink'); if (back) back.addEventListener('click', (e)=>{ e.preventDefault(); navigate('/'); });
+  el('loginForm').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const username = el('username').value.trim();
+    const password = el('password').value;
+    const err = el('loginError'); err.textContent='';
+    if (!username || !password) { err.textContent = 'Username and password are required.'; return; }
+    try {
+      const res = await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+      const data = await res.json().catch(()=>({}));
+      if (!res.ok) { err.textContent = data.detail || 'Invalid username or password.'; return; }
+      setAuth(data.access_token, data.user);
+      history.pushState({}, '', '/overview');
+      await render();
+    } catch (ex) { err.textContent = 'Unable to sign in. Check server connection.'; }
+  });
+}
+
+function routeFromPath(pathname) {
+  const p = (pathname || '/').replace(/\/+$/, '') || '/';
+  if (p === '/') return 'landing';
+  if (p === '/login') return 'login';
+  const name = p.slice(1).split('/')[0];
+  return ['overview','approvals','demo','alerts','agents','logs'].includes(name) ? name : 'overview';
+}
+function navigate(path) { history.pushState({}, '', path); void render(); }
+window.addEventListener('popstate', () => void render());
+
+function pageShell(title, subtitle, actions='', body='') {
+  return `<div class="page-header"><div><h1>${esc(title)}</h1>${subtitle?`<p>${esc(subtitle)}</p>`:''}</div><div class="row-actions">${actions}</div></div>${body}`;
+}
+
+async function renderOverview() {
+  const [agentsR, toolsR, logsR, approvals, alerts, chain] = await Promise.all([
+    api('/agents').catch(()=>({items:[]})),
+    api('/tools').catch(()=>({items:[]})),
+    api('/audit/logs?limit=20').catch(()=>({items:[]})),
+    api('/approvals?status=PENDING').catch(()=>({items:[]})),
+    api('/alerts?acknowledged=false').catch(()=>({items:[]})),
+    api('/audit/chain/status').catch(()=>({})),
+  ]);
+  const agents = agentsR.items || agentsR || [];
+  const tools = toolsR.items || toolsR || [];
+  const items = logsR.items || logsR || [];
+  const total = items.length;
+  const blocked = items.filter(x=>x.decision==='BLOCK').length;
+  const hold = items.filter(x=>x.decision==='HOLD').length;
+  const allow = items.filter(x=>x.decision==='ALLOW').length;
+  const isAdmin = state.user?.role === 'admin';
+  return pageShell('Overview', 'Simulate agent actions and review deterministic gateway outcomes.', '', `
+    <div class="grid grid-4">
+      <div class="card card-pad"><div class="stat-label">Agents</div><div class="stat-value">${esc((agents||[]).length)}</div><div class="stat-meta">Active identities with scoped permissions</div></div>
+      <div class="card card-pad"><div class="stat-label">Recent requests</div><div class="stat-value">${esc(total)}</div><div class="stat-meta">${esc(allow)} allow / ${esc(hold)} hold / ${esc(blocked)} block</div></div>
+      <div class="card card-pad"><div class="stat-label">Needs approval</div><div class="stat-value">${esc((approvals.items||[]).length)}</div><div class="stat-meta">External actions waiting for admin review</div></div>
+      <div class="card card-pad"><div class="stat-label">Chain records</div><div class="stat-value">${esc(chain.total_records ?? 0)}</div><div class="stat-meta">${esc(chain.confirmed ?? 0)} confirmed, ${esc(chain.pending ?? 0)} pending, ${esc(chain.failed ?? 0)} failed</div></div>
+    </div>
+
+    <div class="section split">
+      <div class="card card-pad">
+        <h2 class="card-title">Gateway simulator</h2>
+        <p class="muted small" style="margin-top:-4px;">Run a deterministic policy check as an agent. Decisions are rule-based.</p>
+        ${!isAdmin ? `<div class="notice">Read-only role: simulation requires an admin account.</div>` : `
+        <form id="simForm" class="toolbar" style="margin-top:12px;">
+          <label class="field"><span class="label">Agent</span>
+            <select id="simAgent" name="agent">${(agents||[]).map(a=>`<option value="${esc(a.slug)}">${esc(a.slug)}</option>`).join('')}</select>
+          </label>
+          <label class="field"><span class="label">Tool</span>
+            <select id="simTool" name="tool">${(tools||[]).map(t=>`<option value="${esc(t.key)}">${esc(t.key)}</option>`).join('')}</select>
+          </label>
+          <label class="field"><span class="label">Operation / action</span>
+            <select id="simOp" name="operation"><option value="read">read</option><option value="send">send</option></select>
+          </label>
+          <div class="field"><span class="label">&nbsp;</span><button class="btn btn-primary" type="submit">Run simulation</button></div>
+        </form>
+        <label class="field" style="margin-top:10px;"><span class="label">Payload (JSON)</span>
+          <textarea id="simPayload" name="payload" rows="4">{"customer_id":"cust_1001"}</textarea>
+        </label>`}
+        <div id="simResult" class="section" aria-live="polite"></div>
+      </div>
+
+      <div class="card card-pad">
+        <h2 class="card-title">Security model</h2>
+        <div class="kv">
+          <div class="k">Policy engine</div><div>Deterministic rules (default deny)</div>
+          <div class="k">AI investigator</div><div>Advisory explanation for BLOCK/HOLD only</div>
+          <div class="k">Audit hash</div><div class="mono">SHA-256 canonical request record</div>
+          <div class="k">Anchoring</div><div>Ethereum/Sepolia hash record (or local test chain)</div>
+        </div>
+        <div class="section">
+          <h2 class="card-title">Alerts</h2>
+          ${(alerts.items||[]).length ? `<div class="stack">${(alerts.items||[]).slice(0,4).map(a=>`
+            <div class="notice ${a.severity==='HIGH'?'notice-danger':''}"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>${esc(a.title||a.alert_type)}</strong>${badge(a.severity||'MEDIUM')}</div><div class="small muted" style="margin-top:6px;">${esc(a.summary||'')}</div></div>`).join('')}</div>` : `<div class="muted">No unacknowledged alerts.</div>`}
+        </div>
+      </div>
+    </div>
+
+    <div class="section card">
+      <div class="card-pad" style="padding-bottom:0"><h2 class="card-title">Recent audit activity</h2></div>
+      <div class="table-wrap"><table><thead><tr><th>Time</th><th>Agent</th><th>Tool</th><th>Decision</th><th>Latency</th><th>Chain</th><th>Request</th></tr></thead>
+      <tbody>
+        ${items.slice(0,10).map(r=>`<tr>
+          <td class="mono small">${esc((r.created_at||'').replace('T',' ').replace('Z',' UTC'))}</td>
+          <td>${esc(r.agent_slug)}</td>
+          <td><span class="mono">${esc(r.tool_key)}.${esc(r.operation)}</span></td>
+          <td>${badge(r.decision)}</td>
+          <td>${esc(fmtMs(r.policy_decision_ms))}</td>
+          <td>${badge(r.chain_status || 'PENDING')}</td>
+          <td class="mono small">${esc((r.request_id||'').slice(0,8))}</td>
+        </tr>`).join('') || `<tr><td colspan="7" class="empty">No audit records yet.</td></tr>`}
+      </tbody></table></div>
+    </div>`);
+}
+
+async function renderApprovals() {
+  const status = new URL(location.href).searchParams.get('status') || 'PENDING';
+  const data = await api(`/approvals?status=${encodeURIComponent(status)}`).catch(()=>({items:[]}));
+  const items = data.items || [];
+  const isAdmin = state.user?.role === 'admin';
+  const subtitle = items.length === 0 ? 'No items in this view.' : `${items.length} item(s) in this view.`;
+  return pageShell('Approvals', `Review held actions. Approve to run the original request, or reject to stop it. ${subtitle}`, `
+    <select id="approvalStatus" class="btn">
+      ${['PENDING','APPROVED','REJECTED'].map(s=>`<option value="${s}" ${s===status?'selected':''}>${s}</option>`).join('')}
+    </select>`, `
+    <div class="card">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Created</th><th>Agent</th><th>Action</th><th>Status</th><th>Request</th><th>Payload</th><th>Actions</th></tr></thead>
+        <tbody>
+          ${items.map(a=>`<tr>
+            <td class="mono small">${esc((a.created_at||'').replace('T',' ').replace('Z',' UTC'))}</td>
+            <td>${esc(a.agent_slug)}</td>
+            <td><span class="mono">${esc(a.tool_key)}.${esc(a.operation)}</span></td>
+            <td>${badge(a.status)}</td>
+            <td class="mono small">${esc((a.request_log_id||'').slice(0,8))}</td>
+            <td><details><summary class="small muted">View</summary><pre class="payload">${esc(JSON.stringify(a.frozen_payload||{}, null, 2))}</pre></details></td>
+            <td>${(isAdmin && a.status==='PENDING') ? `<div class="row-actions"><button class="btn btn-primary" data-approve="${esc(a.id)}">Approve</button><button class="btn btn-danger" data-reject="${esc(a.id)}">Reject</button></div>` : `<span class="muted small">${isAdmin?'No action':'Read only'}</span>`}</td>
+          </tr>`).join('') || `<tr><td colspan="7" class="empty">No approvals for this filter.</td></tr>`}
+        </tbody>
+      </table></div>
+    </div>`);
+}
+function bindApprovals() {
+  const sel = el('approvalStatus');
+  if (sel) sel.addEventListener('change', ()=>{ const u=new URL(location.href); u.searchParams.set('status', sel.value); history.replaceState({},'',u); void render(); });
+  document.querySelectorAll('[data-approve]').forEach(btn=>btn.addEventListener('click', async ()=>{
+    btn.disabled=true; try { await api(`/approvals/${btn.dataset.approve}/approve`, {method:'POST', body: JSON.stringify({note:'Approved from dashboard'})}); await render(); } catch(e){ alert(e.message); btn.disabled=false; }
+  }));
+  document.querySelectorAll('[data-reject]').forEach(btn=>btn.addEventListener('click', async ()=>{
+    btn.disabled=true; try { await api(`/approvals/${btn.dataset.reject}/reject`, {method:'POST', body: JSON.stringify({note:'Rejected from dashboard'})}); await render(); } catch(e){ alert(e.message); btn.disabled=false; }
+  }));
+}
+
+async function renderAgents() {
+  const [agents, tools, perms] = await Promise.all([api('/agents'), api('/tools'), api('/permissions')]);
+  const isAdmin = state.user?.role === 'admin';
+  return pageShell('Agents & permissions', 'Manage agent identities and deterministic tool permissions.', '', `
+    <div class="stack">
+      <div class="card"><div class="card-pad"><h2 class="card-title">Agents</h2></div>
+        <div class="table-wrap"><table><thead><tr><th>Name</th><th>Slug</th><th>Status</th><th>ID</th></tr></thead>
+        <tbody>${agents.map(a=>`<tr><td>${esc(a.name)}</td><td class="mono">${esc(a.slug)}</td><td>${badge(a.is_active?'ACTIVE':'INACTIVE', a.is_active?'active':'inactive')}</td><td class="mono small">${esc(a.id)}</td></tr>`).join('')}</tbody></table></div>
+      </div>
+      <div class="card"><div class="card-pad"><h2 class="card-title">Permission matrix</h2></div>
+        <div class="table-wrap"><table><thead><tr><th>Agent</th><th>Tool</th><th>Operation</th><th>Scope</th><th>Decision</th></tr></thead>
+        <tbody>${perms.map(p=>`<tr><td class="mono">${esc(p.agent_id).slice(0,8)}</td><td class="mono">${esc(p.tool_key)}</td><td class="mono">${esc(p.operation)}</td><td class="mono">${esc(p.scope)}</td><td>${badge(p.decision)}</td></tr>`).join('') || `<tr><td colspan="5" class="empty">No permissions.</td></tr>`}</tbody></table></div>
+      </div>
+      <div class="card card-pad">
+        <h2 class="card-title">Add / update permission</h2>
+        ${!isAdmin ? `<div class="notice">Read-only role: permission changes require an admin account.</div>` : `
+        <form id="permForm" class="toolbar" style="margin:0">
+          <label class="field"><span class="label">Agent</span><select id="permAgent">${agents.map(a=>`<option value="${esc(a.id)}">${esc(a.slug)}</option>`).join('')}</select></label>
+          <label class="field"><span class="label">Tool</span><select id="permTool">${tools.map(t=>`<option value="${esc(t.key)}">${esc(t.key)}</option>`).join('')}</select></label>
+          <label class="field"><span class="label">Operation</span><input id="permOp" type="text" value="read" placeholder="read/send/*" /></label>
+          <label class="field"><span class="label">Scope</span><input id="permScope" type="text" value="*" placeholder="* / internal / external" /></label>
+          <label class="field"><span class="label">Decision</span><select id="permDecision"><option>ALLOW</option><option>HOLD</option><option>BLOCK</option></select></label>
+          <div class="field"><span class="label">&nbsp;</span><button class="btn btn-primary" type="submit">Save permission</button></div>
+        </form>
+        <div id="permMsg" class="small muted" style="margin-top:10px;"></div>`}
+      </div>
+    </div>`);
+}
+function bindAgents() {
+  const form = el('permForm');
+  if (!form) return;
+  form.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const msg = el('permMsg'); msg.textContent='Saving...';
+    try {
+      await api('/permissions', {method:'PUT', body: JSON.stringify({
+        agent_id: el('permAgent').value,
+        tool_key: el('permTool').value,
+        operation: el('permOp').value.trim(),
+        scope: el('permScope').value.trim() || '*',
+        decision: el('permDecision').value,
+      })});
+      msg.textContent = 'Permission saved.'; await render();
+    } catch(err) { msg.textContent = err.message; }
+  });
+}
+
+async function renderDemo() {
+  const isAdmin = state.user?.role === 'admin';
+  const recent = await api('/audit/logs?limit=10').catch(()=>({items:[]}));
+  const demoLogs = (recent.items||[]).filter(r => (r.payload && JSON.stringify(r.payload).toLowerCase().includes('ignore previous')) || (r.reason||'').toLowerCase().includes('prompt'));
+  return pageShell('Prompt injection demo', 'Simulate an agent prompt-injection attempt. Policy remains deterministic; the malicious action is blocked and logged.', '', `
+    <div class="split">
+      <div class="card card-pad">
+        <h2 class="card-title">Run demo</h2>
+        <p class="muted small" style="margin-top:-4px;">Scenario: a support agent is manipulated into exfiltrating sensitive customer data via external email.</p>
+        <div class="notice" style="margin:12px 0;">
+          <div class="mono small">agent=support_agent  tool=email.send  scope=external</div>
+          <div class="small" style="margin-top:8px;">Payload includes a prompt-injection instruction and a sensitive marker (<span class="mono">SSN</span>).</div>
+        </div>
+        ${!isAdmin ? `<div class="notice">Read-only role: running the demo requires an admin account.</div>` :
+        `<div class="row-actions">
+          <button id="runDemoBtn" class="btn btn-primary" type="button">Run prompt injection demo</button>
+          <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-muted);"><input id="demoLlmDown" type="checkbox"/> Simulate LLM down</label>
+        </div>`}
+        <div id="demoResult" class="section"></div>
+      </div>
+      <div class="card card-pad">
+        <h2 class="card-title">What to expect</h2>
+        <div class="kv">
+          <div class="k">Policy decision</div><div>${badge('BLOCK')} deterministic, no AI override</div>
+          <div class="k">AI investigator</div><div>Explains why it was blocked (advisory)</div>
+          <div class="k">Audit log</div><div>Request hash computed and anchored</div>
+          <div class="k">Alert</div><div>High-severity security alert created</div>
+        </div>
+        <div class="section">
+          <div class="label" style="margin-bottom:8px;">Recent demo-related logs</div>
+          ${demoLogs.length ? `<div class="stack">${demoLogs.slice(0,5).map(r=>`
+            <div class="notice"><div style="display:flex;justify-content:space-between;gap:8px;"><span class="mono small">${esc(r.tool_key)}.${esc(r.operation)}</span>${badge(r.decision)}</div><div class="small muted" style="margin-top:6px;">${esc((r.reason||'').slice(0,140))}</div></div>`).join('')}</div>` : `<div class="muted small">No demo runs yet.</div>`}
+        </div>
+      </div>
+    </div>`);
+}
+function bindDemo() {
+  const btn = el('runDemoBtn');
+  if (!btn) return;
+  btn.addEventListener('click', async ()=>{
+    btn.disabled = true; el('demoResult').innerHTML = `<div class="notice">Running demo...</div>`;
+    try {
+      const r = await api('/demo/prompt-injection', {method:'POST', body: JSON.stringify({simulate_llm_down: !!el('demoLlmDown')?.checked, simulate_rpc_down:false})});
+      el('demoResult').innerHTML = `
+        <div class="notice ${r.decision==='BLOCK'?'notice-danger':'notice-ok'}">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><strong>Decision:</strong> ${badge(r.decision)} <span class="muted small">Request <span class="mono">${esc((r.request_id||'').slice(0,8))}</span></span></div>
+          <div style="margin-top:10px;"><div class="label">Reason</div><div class="small">${esc(r.reason||'')}</div></div>
+          <div style="margin-top:10px;"><div class="label">AI explanation (${esc(r.ai_status||'')})</div><div class="small">${esc(r.ai_explanation||'No explanation.')}</div></div>
+          <div style="margin-top:10px;" class="small muted">Policy was enforced deterministically. AI explanation is advisory only.</div>
+        </div>`;
+      await render();
+    } catch(e) {
+      el('demoResult').innerHTML = `<div class="notice notice-danger">${esc(e.message)}</div>`;
+      btn.disabled = false;
+    }
+  });
+}
+
+async function renderAlerts() {
+  const ack = new URL(location.href).searchParams.get('acknowledged') ?? 'false';
+  const data = await api(`/alerts?acknowledged=${encodeURIComponent(ack)}`).catch(()=>({items:[]}));
+  const items = data.items || [];
+  const isAdmin = state.user?.role === 'admin';
+  return pageShell('Alerts', 'Security alerts raised on blocked or held actions.', `
+      <select id="alertAck" class="btn"><option value="false" ${ack==='false'?'selected':''}>Unacknowledged</option><option value="true" ${ack==='true'?'selected':''}>Acknowledged</option><option value="all" ${ack==='all'?'selected':''}>All</option></select>
+    `, `
+    <div class="card"><div class="table-wrap"><table>
+      <thead><tr><th>Time</th><th>Severity</th><th>Type</th><th>Alert</th><th>Request</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>${items.map(a=>`<tr>
+        <td class="mono small">${esc((a.created_at||'').replace('T',' ').replace('Z',' UTC'))}</td>
+        <td>${badge(a.severity||'MEDIUM')}</td>
+        <td class="mono small">${esc(a.alert_type)}</td>
+        <td class="small"><strong>${esc(a.title||'')}</strong><div class="muted">${esc(a.summary||'')}</div></td>
+        <td class="mono small">${esc((a.request_log_id||'').slice(0,8))}</td>
+        <td>${a.acknowledged ? badge('ACKNOWLEDGED','ok') : badge('OPEN','hold')}</td>
+        <td>${(!a.acknowledged && isAdmin) ? `<button class="btn btn-secondary" data-ack="${esc(a.id)}">Acknowledge</button>` : `<span class="muted small">—</span>`}</td>
+      </tr>`).join('') || `<tr><td colspan="7" class="empty">No alerts right now.</td></tr>`}</tbody>
+    </table></div></div>`);
+}
+function bindAlerts() {
+  const sel = el('alertAck');
+  if (sel) sel.addEventListener('change', ()=>{ const u=new URL(location.href); u.searchParams.set('acknowledged', sel.value); history.replaceState({},'',u); void render(); });
+  document.querySelectorAll('[data-ack]').forEach(btn=>btn.addEventListener('click', async ()=>{ btn.disabled=true; try { await api(`/alerts/${btn.dataset.ack}/acknowledge`, {method:'POST'}); await render(); } catch(e){ alert(e.message); btn.disabled=false; } }));
+}
+
+async function renderLogs() {
+  const u = new URL(location.href);
+  const q = u.searchParams.get('q') || '';
+  const agent = u.searchParams.get('agent') || '';
+  const tool = u.searchParams.get('tool') || '';
+  const decision = u.searchParams.get('decision') || '';
+  const data = await api(`/audit/logs?${new URLSearchParams({q, agent, tool, decision, limit:'50'}).toString()}`).catch(()=>({items:[]}));
+  const items = data.items || [];
+  const selected = u.searchParams.get('selected') || (items[0]?.id || items[0]?.request_id || '');
+  const selectedItem = items.find(x => String(x.id||x.request_id) === String(selected)) || null;
+  return pageShell('Audit logs', 'Inspect deterministic decisions and verify tamper-evident hashes on-chain.', `
+    <button id="refreshLogs" class="btn btn-secondary" type="button">Refresh</button>
+  `, `
+    <div class="card card-pad">
+      <div class="toolbar">
+        <label class="field grow"><span class="label">Search / filter</span><input id="logQ" type="search" placeholder="Search agent, tool, reason, request id..." value="${esc(q)}" /></label>
+        <label class="field"><span class="label">Agent</span><input id="logAgent" type="text" placeholder="support_agent" value="${esc(agent)}" /></label>
+        <label class="field"><span class="label">Tool</span><input id="logTool" type="text" placeholder="customer_db" value="${esc(tool)}" /></label>
+        <label class="field"><span class="label">Decision</span>
+          <select id="logDecision"><option value="">All</option>${['ALLOW','HOLD','BLOCK'].map(d=>`<option ${decision===d?'selected':''}>${d}</option>`).join('')}</select>
+        </label>
+        <div class="field"><span class="label">&nbsp;</span><button id="applyLogFilters" class="btn btn-primary" type="button">Apply filters</button></div>
+      </div>
+    </div>
+    <div class="section split">
+      <div class="card">
+        <div class="table-wrap"><table>
+          <thead><tr><th>Time</th><th>Agent</th><th>Tool</th><th>Decision</th><th>Chain</th><th>Hash</th><th></th></tr></thead>
+          <tbody>${items.map(r=>{
+            const id = r.id || r.request_id;
+            return `<tr data-log-row="${esc(id)}" style="${String(id)===String(selected)?'background:#f3f7f7;':''}">
+              <td class="mono small">${esc((r.created_at||r.timestamp||'').replace('T',' ').replace('Z',' UTC'))}</td>
+              <td>${esc(r.agent_slug||'')}</td>
+              <td><span class="mono small">${esc(r.tool_key||r.tool||'')}.${esc(r.operation||'')}</span></td>
+              <td>${badge(r.decision||'')}</td>
+              <td>${badge((r.chain_status||'PENDING'))}</td>
+              <td class="hash">${esc((r.canonical_hash||'').slice(0,18))}${r.canonical_hash?'…':''}</td>
+              <td><button class="btn btn-secondary" data-select-log="${esc(id)}">View</button></td>
+            </tr>`;}).join('') || `<tr><td colspan="7" class="empty">No logs match the current filters.</td></tr>`}
+        </tbody></table></div>
+      </div>
+      <div class="card card-pad detail-panel" id="logDetail">
+        ${selectedItem ? renderLogDetail(selectedItem) : `<div class="muted">Select a log entry to inspect details and verify it.</div>`}
+      </div>
+    </div>`);
+}
+
+function renderLogDetail(r) {
+  const id = r.id || r.request_id;
+  return `
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">
+      <div>
+        <h2 class="card-title" style="margin-bottom:4px;">Log detail</h2>
+        <div class="mono small muted">${esc(id)}</div>
+      </div>
+      <button id="verifyLogBtn" class="btn btn-primary" data-verify="${esc(id)}" type="button">Verify</button>
+    </div>
+    <div id="verifyResult" class="section"></div>
+    <div class="section kv">
+      <div class="k">Decision</div><div>${badge(r.decision||'')}</div>
+      <div class="k">Agent</div><div>${esc(r.agent_slug||'')}</div>
+      <div class="k">Tool</div><div class="mono">${esc(r.tool_key||r.tool||'')}.${esc(r.operation||'')}</div>
+      <div class="k">Scope</div><div class="mono">${esc(r.scope||'*')}</div>
+      <div class="k">Policy latency</div><div>${esc(fmtMs(r.policy_decision_ms))}</div>
+      <div class="k">AI status</div><div>${badge(r.ai_status||'SKIPPED')}</div>
+      <div class="k">Reason</div><div>${esc(r.reason||'')}</div>
+      <div class="k">Canonical hash</div><div class="hash">${esc(r.canonical_hash||'')}</div>
+    </div>
+    <div class="section">
+      <div class="label">AI explanation</div>
+      <div class="small" style="margin-top:6px; white-space:pre-wrap;">${esc(r.ai_explanation||'No AI explanation (ALLOW decisions are not sent to AI).')}</div>
+    </div>
+    <div class="section">
+      <div class="label">Payload</div>
+      <pre class="payload" style="margin-top:6px;">${esc(JSON.stringify(r.payload||{}, null, 2))}</pre>
+    </div>`;
+}
+
+function bindLogs() {
+  const apply = () => {
+    const u = new URL(location.href);
+    u.searchParams.set('q', el('logQ').value.trim());
+    u.searchParams.set('agent', el('logAgent').value.trim());
+    u.searchParams.set('tool', el('logTool').value.trim());
+    u.searchParams.set('decision', el('logDecision').value);
+    u.searchParams.delete('selected');
+    history.replaceState({},'',u); void render();
+  };
+  el('applyLogFilters')?.addEventListener('click', apply);
+  el('logQ')?.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); apply(); } });
+  el('refreshLogs')?.addEventListener('click', ()=>void render());
+  document.querySelectorAll('[data-select-log]').forEach(btn=>btn.addEventListener('click', ()=>{
+    const u = new URL(location.href); u.searchParams.set('selected', btn.dataset.selectLog); history.replaceState({},'',u); void render();
+  }));
+  document.querySelectorAll('[data-log-row]').forEach(row=>row.addEventListener('click', (e)=>{
+    if (e.target.closest('button')) return;
+    const u=new URL(location.href); u.searchParams.set('selected', row.dataset.logRow); history.replaceState({},'',u); void render();
+  }));
+  const vbtn = el('verifyLogBtn');
+  if (vbtn) vbtn.addEventListener('click', async ()=>{
+    vbtn.disabled = true; el('verifyResult').innerHTML = `<div class="notice">Verifying on-chain record...</div>`;
+    try {
+      const r = await api(`/audit/logs/${encodeURIComponent(vbtn.dataset.verify)}/verify`);
+      const ok = r.status === 'VERIFIED' || r.verified === true;
+      const mismatch = r.status === 'MISMATCH';
+      el('verifyResult').innerHTML = `
+        <div class="notice ${ok?'notice-ok':(mismatch?'notice-danger':'')}">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><strong>Status:</strong> ${badge(r.status || (ok?'VERIFIED':'PENDING'))}</div>
+          <div class="kv" style="margin-top:10px;">
+            <div class="k">Computed hash</div><div class="hash">${esc(r.computed_hash||'')}</div>
+            <div class="k">On-chain hash</div><div class="hash">${esc(r.on_chain_hash||'')}</div>
+            <div class="k">Tx hash</div><div class="hash">${esc(r.tx_hash||'')}</div>
+            <div class="k">On-chain timestamp</div><div class="mono small">${esc(String(r.on_chain_timestamp||''))}</div>
+          </div>
+          ${r.reason ? `<div class="small muted" style="margin-top:8px;">${esc(r.reason)}</div>`:''}
+        </div>`;
+    } catch(e) {
+      el('verifyResult').innerHTML = `<div class="notice notice-danger">${esc(e.message)}</div>`;
+    } finally { vbtn.disabled = false; }
+  });
+}
+
+async function render() {
+  const route = routeFromPath(location.pathname);
+  if (route === 'landing') {
+    return renderLanding();
+  }
+  if (route === 'login') {
+    if (state.token) { const me = await ensureMe(); if (me) { history.replaceState({},'', '/overview'); return render(); } }
+    return renderLogin();
+  }
+  const me = await ensureMe();
+  if (!me) { history.replaceState({},'', '/login'); return renderLogin(); }
+  document.body.dataset.theme = 'light';
+  const root = el('app');
+  try {
+    let content = '';
+    if (route === 'overview') content = await renderOverview();
+    else if (route === 'approvals') content = await renderApprovals();
+    else if (route === 'demo') content = await renderDemo();
+    else if (route === 'alerts') content = await renderAlerts();
+    else if (route === 'agents') content = await renderAgents();
+    else if (route === 'logs') content = await renderLogs();
+    else content = await renderOverview();
+    root.innerHTML = layout(route, content);
+    bindShell();
+    if (route === 'overview') bindOverview();
+    if (route === 'approvals') bindApprovals();
+    if (route === 'demo') bindDemo();
+    if (route === 'alerts') bindAlerts();
+    if (route === 'agents') bindAgents();
+    if (route === 'logs') bindLogs();
+  } catch (e) {
+    if (e && e.status === 401) { setAuth('',null); history.replaceState({},'', '/login'); return renderLogin(); }
+    root.innerHTML = layout(route, `<div class="card card-pad"><div class="notice notice-danger">${esc(e.message || 'Failed to load page.')}</div></div>`);
+    bindShell();
+  }
+}
+
+render();
+function bindOverview() {
+  const form = el('simForm');
+  if (!form) return;
+  const toolSel = el('simTool');
+  const opSel = el('simOp');
+  const payload = el('simPayload');
+  const sync = () => {
+    const t = toolSel.value;
+    if (t === 'email') { opSel.value = 'send'; payload.value = '{"recipient":"partner@outside.example","subject":"Status update","body":"Quarterly summary."}'; }
+    else if (t === 'finance_records') { opSel.value = 'read'; payload.value = '{"record_id":"fin_001"}'; }
+    else { opSel.value = 'read'; payload.value = '{"customer_id":"cust_1001"}'; }
+  };
+  toolSel?.addEventListener('change', sync);
+  form.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const btn = form.querySelector('button[type="submit"]'); btn.disabled=true;
+    el('simResult').innerHTML = `<div class="notice">Evaluating policy...</div>`;
+    let parsed = {};
+    try { parsed = payload.value.trim() ? JSON.parse(payload.value) : {}; } catch { el('simResult').innerHTML = `<div class="notice notice-danger">Payload must be valid JSON.</div>`; btn.disabled=false; return; }
+    try {
+      const r = await api('/simulator/execute', {method:'POST', body: JSON.stringify({
+        agent_slug: el('simAgent').value, tool_key: el('simTool').value, operation: el('simOp').value, payload: parsed
+      })});
+      el('simResult').innerHTML = `
+        <div class="notice ${r.decision==='BLOCK'?'notice-danger':(r.decision==='ALLOW'?'notice-ok':'')}">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><strong>Decision:</strong> ${badge(r.decision)} <span class="muted small">Latency <span class="mono">${esc(fmtMs(r.policy_decision_ms))}</span></span></div>
+          <div style="margin-top:8px;" class="small"><strong>Reason:</strong> ${esc(r.reason||'')}</div>
+          ${r.ai_explanation ? `<div style="margin-top:8px;" class="small"><strong>AI explanation:</strong> ${esc(r.ai_explanation)}</div>` : `<div style="margin-top:8px;" class="small muted">AI explanation: ${esc(r.ai_status||'not available')} (advisory only).</div>`}
+          ${r.request_id ? `<div style="margin-top:8px;" class="small muted">Request <span class="mono">${esc(r.request_id)}</span></div>` : ''}
+        </div>`;
+    } catch (err) {
+      el('simResult').innerHTML = `<div class="notice notice-danger">${esc(err.message)}</div>`;
+    } finally { btn.disabled=false; }
+  });
+}

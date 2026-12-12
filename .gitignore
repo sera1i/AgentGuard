@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Local user-space PostgreSQL 18 runtime & data
+.pg18/
+.local/
+
+# Frontend (M4)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Blockchain / E2E / Editor artifacts
+contracts/out/
+contracts/cache/
+playwright-report/
+test-results/
+e2e/.pytest_cache/
+.DS_Store
+*.swp
+.vscode/
+.idea/
