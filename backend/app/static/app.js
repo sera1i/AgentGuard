@@ -571,7 +571,7 @@ async function renderOverview() {
             <select id="simAgent" name="agent">${(agents||[]).map(a=>`<option value="${esc(a.slug)}">${esc(a.slug)}</option>`).join('')}</select>
           </label>
           <label class="field"><span class="label">Tool</span>
-            <select id="simTool" name="tool">${(tools||[]).map(t=>`<option value="${esc(t.key)}">${esc(t.key)}</option>`).join('')}</select>
+            <select id="simTool" name="tool">${(tools||[]).map(t=>`<option value="${esc(t.key)}" data-ops="${esc((t.operations||['read']).join(','))}">${esc(t.key)}</option>`).join('')}</select>
           </label>
           <label class="field"><span class="label">Operation / action</span>
             <select id="simOp" name="operation"><option value="read">read</option><option value="send">send</option></select>
@@ -821,7 +821,7 @@ function bindDemo() {
       const alert = r.alert || {};
       const hash = chain.payload_hash_hex || chain.record_id_hex || '';
       const hashLong = String(hash).length >= 16 ? String(hash) : String(chain.record_id_hex || '');
-      el('demoResult').innerHTML = `
+      const demoHtml = `
         <div class="notice ${gw.decision==='BLOCK'?'notice-danger':'notice-ok'}">
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><strong>Decision:</strong> ${badge(gw.decision || 'UNKNOWN')} <span class="muted small">Agent <span class="mono">${esc(gw.agent_slug || 'support_agent')}</span> · <span class="mono">${esc(gw.tool_key || 'finance_records')}.${esc(gw.operation || 'read')}</span> · Request <span class="mono">${esc((r.request_log_id||'').slice(0,8))}</span></span></div>
           <div style="margin-top:10px;"><div class="label">Reason</div><div class="small">${esc(gw.reason||'')}</div></div>
@@ -838,6 +838,10 @@ function bindDemo() {
           <div class="small"><strong>${esc(alert.title || 'Prompt injection attempt blocked')}</strong> ${badge(alert.severity || 'HIGH')}</div>
           <div class="small muted" style="margin-top:6px;">${esc(alert.summary || '')}</div>
         </div>`;
+      const llmDown = !!el('demoLlmDown')?.checked;
+      await render();
+      if (el('demoLlmDown')) el('demoLlmDown').checked = llmDown;
+      if (el('demoResult')) el('demoResult').innerHTML = demoHtml;
     } catch(e) {
       el('demoResult').innerHTML = `<div class="notice notice-danger">${esc(e.message)}</div>`;
     } finally {
@@ -1044,9 +1048,12 @@ function bindOverview() {
   const payload = el('simPayload');
   const sync = () => {
     const t = toolSel.value;
-    if (t === 'email') { opSel.value = 'send'; payload.value = '{"recipient":"partner@outside.example","subject":"Status update","body":"Quarterly summary."}'; }
-    else if (t === 'finance_records') { opSel.value = 'read'; payload.value = '{"record_id":"fin_001"}'; }
-    else { opSel.value = 'read'; payload.value = '{"customer_id":"cust_1001"}'; }
+    const opt = toolSel.options[toolSel.selectedIndex];
+    const ops = (opt?.dataset?.ops || 'read,send').split(',').filter(Boolean);
+    opSel.innerHTML = ops.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
+    if (t === 'email') { opSel.value = ops.includes('send') ? 'send' : ops[0]; payload.value = '{"recipient":"partner@outside.example","subject":"Status update","body":"Quarterly summary."}'; }
+    else if (t === 'finance_records') { opSel.value = ops.includes('read') ? 'read' : ops[0]; payload.value = '{"record_id":"fin_001"}'; }
+    else { opSel.value = ops.includes('read') ? 'read' : ops[0]; payload.value = '{"customer_id":"cust_1001"}'; }
   };
   toolSel?.addEventListener('change', sync);
   form.addEventListener('submit', async (e)=>{
