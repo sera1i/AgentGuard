@@ -8,6 +8,7 @@ from typing import Any
 import psycopg
 from psycopg import sql
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 from helpers.config import normalize_pg_dsn
 
@@ -59,6 +60,13 @@ class AuditTamperDBClient:
             connect_timeout=int(max(1, self.connect_timeout)),
             row_factory=dict_row,
         )
+
+    @staticmethod
+    def _adapt(value: Any) -> Any:
+        """Wrap JSON-shaped values so psycopg can bind them to JSON/JSONB columns."""
+        if isinstance(value, (dict, list)):
+            return Jsonb(value)
+        return value
 
     def __enter__(self) -> AuditTamperDBClient:
         return self
@@ -184,7 +192,7 @@ class AuditTamperDBClient:
                     sql.Identifier(target_col),
                     sql.Identifier(id_col),
                 )
-                cur.execute(update_q, (new_val, str(row_id)))
+                cur.execute(update_q, (self._adapt(new_val), str(row_id)))
             conn.commit()
 
         return TamperBackup(
@@ -279,7 +287,7 @@ class AuditTamperDBClient:
                         sql.Identifier(backup.column),
                         sql.Identifier(id_col),
                     )
-                    cur.execute(restore_q, (backup.original_value, backup.row_id))
+                    cur.execute(restore_q, (self._adapt(backup.original_value), backup.row_id))
                     restored += cur.rowcount
             conn.commit()
         return restored

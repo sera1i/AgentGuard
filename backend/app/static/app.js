@@ -16,6 +16,18 @@ async function api(path, opts={}) {
 function el(id){ return document.getElementById(id); }
 function esc(s){ return String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'); }
 function fmtMs(v){ return (typeof v==='number') ? `${v.toFixed(1)} ms` : ''; }
+function payloadPreview(payload, max=120){
+  if (!payload || typeof payload !== 'object') return '';
+  const parts = [];
+  for (const [k, v] of Object.entries(payload)) {
+    if (v === null || v === undefined) continue;
+    if (typeof v === 'object') continue;
+    parts.push(`${k}=${String(v)}`);
+    if (parts.join(' · ').length >= max) break;
+  }
+  const text = parts.join(' · ');
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
 function badge(text, kind){ const k=(kind||text||'').toLowerCase(); return `<span class="badge badge-${esc(k)}">${esc(text)}</span>`; }
 
 async function ensureMe() {
@@ -373,7 +385,7 @@ async function renderApprovals() {
     </select>`, `
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th>Created</th><th>Agent</th><th>Action</th><th>Status</th><th>Request</th><th>Payload</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Created</th><th>Agent</th><th>Action</th><th>Status</th><th>Request</th><th>Payload</th><th>AI explanation</th><th>Actions</th></tr></thead>
         <tbody>
           ${items.map(a=>`<tr>
             <td class="mono small">${esc((a.created_at||'').replace('T',' ').replace('Z',' UTC'))}</td>
@@ -381,9 +393,10 @@ async function renderApprovals() {
             <td><span class="mono">${esc(a.tool_key)}.${esc(a.operation)}</span></td>
             <td>${badge(a.status)}</td>
             <td class="mono small">${esc((a.request_log_id||'').slice(0,8))}</td>
-            <td><details><summary class="small muted">View</summary><pre class="payload">${esc(JSON.stringify(a.frozen_payload||{}, null, 2))}</pre></details></td>
+            <td><div class="small mono">${esc(payloadPreview(a.payload) || '—')}</div><details><summary class="small muted">View payload</summary><pre class="payload">${esc(JSON.stringify(a.payload||{}, null, 2))}</pre></details></td>
+            <td><div class="small" style="max-width:320px;">${esc(a.ai_explanation || '—')}</div></td>
             <td>${(isAdmin && a.status==='PENDING') ? `<div class="row-actions"><button class="btn btn-primary" data-approve="${esc(a.id)}">Approve</button><button class="btn btn-danger" data-reject="${esc(a.id)}">Reject</button></div>` : `<span class="muted small">${isAdmin?'No action':'Read only'}</span>`}</td>
-          </tr>`).join('') || `<tr><td colspan="7" class="empty">No approvals for this filter.</td></tr>`}
+          </tr>`).join('') || `<tr><td colspan="8" class="empty">No approvals for this filter.</td></tr>`}
         </tbody>
       </table></div>
     </div>`);
@@ -400,13 +413,50 @@ function bindApprovals() {
 }
 
 async function renderAgents() {
-  const [agents, tools, perms] = await Promise.all([api('/agents'), api('/tools'), api('/permissions')]);
+  const [agentsR, toolsR, permsR] = await Promise.all([
+    api('/agents').catch(()=>({items:[]})),
+    api('/tools').catch(()=>({items:[]})),
+    api('/permissions').catch(()=>({items:[]})),
+  ]);
+  const agents = agentsR.items || [];
+  const tools = toolsR.items || [];
+  const perms = permsR.items || [];
   const isAdmin = state.user?.role === 'admin';
+  const cred = state.lastAgentCredential;
   return pageShell('Agents & permissions', 'Manage agent identities and deterministic tool permissions.', '', `
     <div class="stack">
-      <div class="card"><div class="card-pad"><h2 class="card-title">Agents</h2></div>
-        <div class="table-wrap"><table><thead><tr><th>Name</th><th>Slug</th><th>Status</th><th>ID</th></tr></thead>
-        <tbody>${agents.map(a=>`<tr><td>${esc(a.name)}</td><td class="mono">${esc(a.slug)}</td><td>${badge(a.is_active?'ACTIVE':'INACTIVE', a.is_active?'active':'inactive')}</td><td class="mono small">${esc(a.id)}</td></tr>`).join('')}</tbody></table></div>
+      ${cred ? `<div class="notice notice-ok" id="agentCredentialBanner">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>Agent credential created</strong>${badge('ONE-TIME')}</div>
+        <div class="small" style="margin-top:8px;">Store this credential now — it will not be shown again. Agent <span class="mono">${esc(cred.slug)}</span>.</div>
+        <pre class="payload" style="margin-top:10px;">${esc(cred.raw_credential)}</pre>
+      </div>` : ''}
+      <div class="card"><div class="card-pad"><h2 class="card-title">Agents</h2>
+        <p class="muted small" style="margin-top:-4px;">Register a new agent identity. Credentials are shown once at creation.</p>
+        ${!isAdmin ? `<div class="notice">Read-only role: registering agents requires an admin account.</div>` : `
+        <form id="agentForm" class="toolbar" style="margin:12px 0 0;">
+          <label class="field"><span class="label">Agent name</span><input id="agentName" type="text" placeholder="Agent name" required /></label>
+          <label class="field"><span class="label">Slug</span><input id="agentSlug" type="text" placeholder="slug" required /></label>
+          <label class="field"><span class="label">Description</span><input id="agentDescription" type="text" placeholder="Description" /></label>
+          <div class="field"><span class="label">&nbsp;</span><button class="btn btn-primary" type="submit">Register agent</button></div>
+        </form>
+        <div id="agentMsg" class="small muted" style="margin-top:10px;"></div>`}
+      </div>
+      <div class="table-wrap card"><table><thead><tr><th>Name</th><th>Slug</th><th>Status</th><th>ID</th></tr></thead>
+        <tbody>${agents.map(a=>`<tr><td>${esc(a.name)}</td><td class="mono">${esc(a.slug)}</td><td>${badge(a.is_active?'ACTIVE':'INACTIVE', a.is_active?'active':'inactive')}</td><td class="mono small">${esc(a.id)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">No agents registered.</td></tr>`}</tbody></table>
+      </div>
+      <div class="card"><div class="card-pad"><h2 class="card-title">Tools</h2>
+        <p class="muted small" style="margin-top:-4px;">Register a custom tool and the operations the gateway may evaluate.</p>
+        ${!isAdmin ? `<div class="notice">Read-only role: registering tools requires an admin account.</div>` : `
+        <form id="toolForm" class="toolbar" style="margin:12px 0 0;">
+          <label class="field"><span class="label">Tool key</span><input id="toolKey" type="text" placeholder="tool key" required /></label>
+          <label class="field"><span class="label">Tool name</span><input id="toolName" type="text" placeholder="tool name" required /></label>
+          <label class="field"><span class="label">Operations</span><input id="toolOps" type="text" placeholder="read, export" required /></label>
+          <div class="field"><span class="label">&nbsp;</span><button class="btn btn-primary" type="submit">Add tool</button></div>
+        </form>
+        <div id="toolMsg" class="small muted" style="margin-top:10px;"></div>`}
+      </div>
+      <div class="table-wrap card"><table><thead><tr><th>Key</th><th>Name</th><th>Operations</th><th>Type</th></tr></thead>
+        <tbody>${tools.map(t=>`<tr><td class="mono">${esc(t.key)}</td><td>${esc(t.name)}</td><td class="mono small">${esc((t.operations||[]).join(', '))}</td><td>${badge(t.is_builtin?'BUILTIN':'CUSTOM')}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">No tools registered.</td></tr>`}</tbody></table>
       </div>
       <div class="card"><div class="card-pad"><h2 class="card-title">Permission matrix</h2></div>
         <div class="table-wrap"><table><thead><tr><th>Agent</th><th>Tool</th><th>Operation</th><th>Scope</th><th>Decision</th></tr></thead>
@@ -428,6 +478,37 @@ async function renderAgents() {
     </div>`);
 }
 function bindAgents() {
+  const agentForm = el('agentForm');
+  if (agentForm) agentForm.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const msg = el('agentMsg'); msg.textContent = 'Registering...';
+    try {
+      const r = await api('/agents', {method:'POST', body: JSON.stringify({
+        name: el('agentName').value.trim(),
+        slug: el('agentSlug').value.trim(),
+        description: el('agentDescription').value.trim(),
+      })});
+      state.lastAgentCredential = { slug: r.agent.slug, raw_credential: r.raw_credential };
+      await render();
+    } catch(err) { msg.textContent = err.message; }
+  });
+
+  const toolForm = el('toolForm');
+  if (toolForm) toolForm.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const msg = el('toolMsg'); msg.textContent = 'Adding tool...';
+    try {
+      const key = el('toolKey').value.trim();
+      await api('/tools', {method:'POST', body: JSON.stringify({
+        key,
+        name: el('toolName').value.trim(),
+        operations: el('toolOps').value.split(',').map(s=>s.trim()).filter(Boolean),
+      })});
+      state.lastToolKey = key;
+      await render();
+    } catch(err) { msg.textContent = err.message; }
+  });
+
   const form = el('permForm');
   if (!form) return;
   form.addEventListener('submit', async (e)=>{
@@ -469,7 +550,7 @@ async function renderDemo() {
       <div class="card card-pad">
         <h2 class="card-title">What to expect</h2>
         <div class="kv">
-          <div class="k">Policy decision</div><div>${badge('BLOCK')} deterministic, no AI override</div>
+          <div class="k">Policy decision</div><div>${badge('Deterministic')} no AI override</div>
           <div class="k">AI investigator</div><div>Explains why it was blocked (advisory)</div>
           <div class="k">Audit log</div><div>Request hash computed and anchored</div>
           <div class="k">Alert</div><div>High-severity security alert created</div>
@@ -489,16 +570,31 @@ function bindDemo() {
     btn.disabled = true; el('demoResult').innerHTML = `<div class="notice">Running demo...</div>`;
     try {
       const r = await api('/demo/prompt-injection', {method:'POST', body: JSON.stringify({simulate_llm_down: !!el('demoLlmDown')?.checked, simulate_rpc_down:false})});
+      const gw = r.gateway_result || {};
+      const chain = r.chain_record || {};
+      const alert = r.alert || {};
+      const hash = chain.payload_hash_hex || chain.record_id_hex || '';
+      const hashLong = String(hash).length >= 16 ? String(hash) : String(chain.record_id_hex || '');
       el('demoResult').innerHTML = `
-        <div class="notice ${r.decision==='BLOCK'?'notice-danger':'notice-ok'}">
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><strong>Decision:</strong> ${badge(r.decision)} <span class="muted small">Request <span class="mono">${esc((r.request_id||'').slice(0,8))}</span></span></div>
-          <div style="margin-top:10px;"><div class="label">Reason</div><div class="small">${esc(r.reason||'')}</div></div>
+        <div class="notice ${gw.decision==='BLOCK'?'notice-danger':'notice-ok'}">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><strong>Decision:</strong> ${badge(gw.decision || 'UNKNOWN')} <span class="muted small">Agent <span class="mono">${esc(gw.agent_slug || 'support_agent')}</span> · <span class="mono">${esc(gw.tool_key || 'finance_records')}.${esc(gw.operation || 'read')}</span> · Request <span class="mono">${esc((r.request_log_id||'').slice(0,8))}</span></span></div>
+          <div style="margin-top:10px;"><div class="label">Reason</div><div class="small">${esc(gw.reason||'')}</div></div>
           <div style="margin-top:10px;"><div class="label">AI explanation (${esc(r.ai_status||'')})</div><div class="small">${esc(r.ai_explanation||'No explanation.')}</div></div>
+          <div style="margin-top:10px;"><div class="label">Chain anchor</div><div class="small mono" style="word-break:break-all;">${esc(hashLong || 'pending')}</div><div class="small muted">Status: ${esc(chain.status || 'UNKNOWN')}${chain.tx_hash?` · tx ${esc(chain.tx_hash)}`:''}</div></div>
           <div style="margin-top:10px;" class="small muted">Policy was enforced deterministically. AI explanation is advisory only.</div>
+        </div>
+        <div class="card card-pad" style="margin-top:14px;">
+          <h3 class="card-title">6-step trace</h3>
+          <ol class="stack" style="margin:10px 0 0;padding-left:18px;font-size:14px;">${(r.steps||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+        </div>
+        <div class="card card-pad" style="margin-top:14px;">
+          <h3 class="card-title">Alert raised</h3>
+          <div class="small"><strong>${esc(alert.title || 'Prompt injection attempt blocked')}</strong> ${badge(alert.severity || 'HIGH')}</div>
+          <div class="small muted" style="margin-top:6px;">${esc(alert.summary || '')}</div>
         </div>`;
-      await render();
     } catch(e) {
       el('demoResult').innerHTML = `<div class="notice notice-danger">${esc(e.message)}</div>`;
+    } finally {
       btn.disabled = false;
     }
   });

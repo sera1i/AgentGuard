@@ -55,8 +55,8 @@ def infer_scope(tool_key: str, operation: str, payload: dict[str, Any]) -> str:
     recipient = str(payload.get("recipient") or payload.get("to") or "").strip().lower()
     if not recipient:
         return "external"
-    domain = recipient.rsplit("@", 1)[-1] if "@" in recipient else ""
-    if domain in {"startup.internal", "internal.local", "agentguard.local"} or recipient.endswith(".internal"):
+    domain = recipient.rsplit("@", 1)[-1].strip("<> \t") if "@" in recipient else ""
+    if domain in {"startup.internal", "internal.local", "agentguard.local"}:
         return "internal"
     return "external"
 

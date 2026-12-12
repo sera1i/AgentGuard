@@ -685,11 +685,23 @@ def click_button_resilient(
     *,
     exact: bool = False,
     scope: Locator | Page | None = None,
+    timeout: float = 15_000.0,
 ) -> Locator:
-    """Find the first visible enabled button matching `name_pattern` and click it."""
+    """Find the first visible enabled button matching `name_pattern` and click it.
+
+    Polls until `timeout` ms because route views may render their controls after an async fetch.
+    """
     root = scope if scope is not None else page
     regex = re.compile(f"^{re.escape(name_pattern)}$" if exact else name_pattern, re.IGNORECASE)
-    btn = _first_visible(root.get_by_role("button", name=regex))
+    btn = None
+    waited = 0.0
+    step = 100.0
+    while waited < timeout:
+        btn = _first_visible(root.get_by_role("button", name=regex))
+        if btn is not None:
+            break
+        page.wait_for_timeout(step)
+        waited += step
     if btn is None:
         raise AssertionError(f"Could not find visible button matching /{name_pattern}/i on {page.url}")
     btn.click()

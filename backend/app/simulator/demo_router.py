@@ -119,9 +119,9 @@ def run_prompt_injection_demo(
     chain_port = _get_chain_port(request)
     chain_record: ChainRecord = chain_port.enqueue_record(db, "REQUEST_LOG", log.id, log.canonical_hash)
     if body.simulate_rpc_down:
-        chain_record.status = "FAILED"
+        # Keep the record queued for later retry: the simulated outage must not drop the hash.
+        chain_record.status = "PENDING"
         chain_record.last_error = "Simulated RPC outage: anchoring deferred"
-        chain_record.attempts = max(chain_record.attempts, 1)
 
     alert = Alert(
         id=uuid4(),

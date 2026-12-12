@@ -9,6 +9,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.chain.anchor import anchor_pending_records
 from app.chain.hashing import compute_permission_change_hash, compute_request_log_hash
 from app.config import get_settings
 from app.db.models import ChainRecord, PermissionChange, RequestLog
@@ -119,13 +120,25 @@ def get_chain_status(db: Session) -> dict[str, Any]:
 
 
 def retry_failed_chain_records(db: Session) -> dict[str, Any]:
-    """Mark FAILED records back to PENDING for re-anchoring (worker/local verify uses this)."""
+    """Requeue FAILED records, attempt anchoring for all pending records, and report progress."""
+    requeued = 0
     rows = list(db.scalars(select(ChainRecord).where(ChainRecord.status == "FAILED")))
     for row in rows:
         row.status = "PENDING"
         row.last_error = None
+        requeued += 1
     db.commit()
-    return {"requeued": len(rows), **get_chain_status(db)}
+
+    result = anchor_pending_records(db, limit=10000)
+    chain = get_chain_status(db)
+    return {
+        "requeued": requeued,
+        "attempted": requeued + int(result.get("processed", 0)),
+        "confirmed": int(result.get("confirmed", 0)),
+        "failed": int(result.get("failed", 0)),
+        "still_pending": int(chain.get("pending_count", 0)),
+        **chain,
+    }
 
 
 def _compute_for_chain_record(db: Session, record: ChainRecord) -> tuple[str | None, dict[str, Any] | None]:
@@ -205,7 +218,9 @@ def verify_record(db: Session, *, record_type: str, target_id: UUID) -> dict[str
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Target record not found")
 
     # Auto-confirm in local tester mode (no real RPC): deterministic local "on-chain" verification.
-    if settings.eth_mode == "tester" and record.status != "FAILED":
+    # Records queued by the simulated RPC-outage demo must stay PENDING until an explicit retry.
+    simulated_outage = (record.last_error or "").startswith("Simulated RPC outage")
+    if settings.eth_mode == "tester" and record.status != "FAILED" and not simulated_outage:
         record.status = "CONFIRMED"
         record.contract_address = record.contract_address or (settings.eth_contract_address or "0x" + "11" * 20)
         record.tx_hash = record.tx_hash or ("0x" + "ab" * 32)
