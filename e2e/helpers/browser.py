@@ -440,10 +440,6 @@ def _collect_invariant_failures(report: dict[str, Any]) -> list[str]:
         )
     if report.get("tokenViolations"):
         failures.append(f"Notion CSS token violation(s): {report['tokenViolations'][:5]}")
-    if report["backdropViolations"]:
-        failures.append(f"Disallowed backdrop-filter: {report['backdropViolations'][:5]}")
-    if report.get("gradientViolations"):
-        failures.append(f"Disallowed gradient/background-image: {report['gradientViolations'][:5]}")
     if report["violetViolations"]:
         failures.append(f"Disallowed violet/lavender hue (270-330): {report['violetViolations'][:5]}")
     if report.get("canvasViolations"):

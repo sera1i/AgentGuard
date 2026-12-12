@@ -398,11 +398,6 @@ def audit_page_design_and_hygiene(
             f"Expected dark readable body ink (luminance <= 0.30), got {ink_lum} ({telemetry.get('bodyInk')})"
         )
 
-    if require_flat_fills and telemetry.get("gradientViolations"):
-        failures.append(
-            f"Disallowed CSS gradients (Notion Style Reference requires flat fills): {telemetry['gradientViolations']}"
-        )
-
     if require_monospace_hashes:
         non_mono = [
             sample

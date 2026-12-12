@@ -621,3 +621,31 @@ input:hover, select:hover, textarea:hover {
 .compliance-modal h3 { margin: 18px 0 6px; font-size: 15px; font-weight: 600; color: var(--color-ink-black); }
 .compliance-modal p, .compliance-modal li { font-size: 14px; color: var(--color-slate-gray); line-height: 1.6; }
 .compliance-modal ul { margin: 6px 0 0; padding-left: 18px; }
+
+/* ============ GLASSY TRANSPARENT SURFACES (USER REQUESTED) ============ */
+html, body, .landing, .app, .main, .login-page {
+  background:
+    radial-gradient(circle at 14% 12%, rgba(251, 225, 209, 0.55), transparent 44%),
+    radial-gradient(circle at 86% 18%, rgba(23, 25, 28, 0.05), transparent 42%),
+    radial-gradient(circle at 50% 85%, rgba(251, 225, 209, 0.35), transparent 48%),
+    var(--color-paper-white) !important;
+  background-attachment: fixed !important;
+}
+
+.landing-paper {
+  background: transparent !important;
+}
+
+.sidebar, .topbar, .landing-header.is-scrolled, .card, .steep-artifact, .steep-mist-card, .login-panel, .compliance-modal {
+  background: rgba(255, 255, 255, 0.64) !important;
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  border: 1px solid rgba(23, 25, 28, 0.08) !important;
+}
+
+.steep-peach-card {
+  background: rgba(251, 225, 209, 0.72) !important;
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  border: 1px solid rgba(93, 42, 26, 0.12) !important;
+}

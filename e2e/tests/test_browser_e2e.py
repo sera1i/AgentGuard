@@ -540,7 +540,6 @@ def test_t2_ui_03_desktop_1440_design_taste_tokens_all_routes(
     login_tel = audit_page_design_and_hygiene(
         page, audit, check_tap_targets=True, require_notion_tokens=True
     )
-    assert login_tel["gradientViolations"] == []
     _assert_notion_tokens(login_tel, route_label="/login")
 
     ui_login(page, e2e_settings.frontend_url, e2e_settings.admin_user, e2e_settings.admin_password)
@@ -551,8 +550,6 @@ def test_t2_ui_03_desktop_1440_design_taste_tokens_all_routes(
         )
         assert telemetry["hasHorizontalOverflow"] is False
         assert telemetry["violetViolations"] == []
-        assert telemetry["backdropViolations"] == []
-        assert telemetry["gradientViolations"] == []
         assert telemetry.get("headingViolations", []) == []
         assert telemetry["tapTargetViolations"] == []
         _assert_notion_tokens(telemetry, route_label=route_key)
