@@ -91,7 +91,49 @@ function bindShell() {
   const mt = el('menuToggle'); if (mt) mt.addEventListener('click', ()=>{ document.querySelector('.sidebar').classList.toggle('open'); mt.setAttribute('aria-expanded', document.querySelector('.sidebar').classList.contains('open')?'true':'false'); });
 }
 
-async function openComplianceModal() {
+async function openGuideModal() {
+  if (document.getElementById('guideModal')) return;
+  const wrap = document.createElement('div');
+  wrap.id = 'guideModal';
+  wrap.className = 'compliance-backdrop';
+  wrap.setAttribute('role', 'dialog');
+  wrap.setAttribute('aria-modal', 'true');
+  wrap.setAttribute('aria-labelledby', 'guideTitle');
+  wrap.innerHTML = `
+    <div class="compliance-modal">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+        <div>
+          <p class="eyebrow" style="margin-bottom:6px;"><span class="eyebrow-dot"></span>User manual</p>
+          <h2 id="guideTitle">How to use AgentGuard</h2>
+        </div>
+        <button type="button" class="btn btn-secondary" id="closeGuideBtn" style="min-height:45px;padding:6px 16px;font-size:13px;">Close</button>
+      </div>
+      <p><strong>What is AgentGuard?</strong> It is a security checkpoint between AI agents and internal tools. Agents cannot touch databases or send emails directly—every request passes through AgentGuard first.</p>
+      <h3>How decisions work</h3>
+      <ul>
+        <li><strong>ALLOW</strong> — Safe action (e.g. Support agent reading customer records). Runs immediately and is logged.</li>
+        <li><strong>HOLD</strong> — Sensitive action (e.g. sending an external email). Pauses until an admin clicks <em>Approve</em> or <em>Reject</em>.</li>
+        <li><strong>BLOCK</strong> — Forbidden or risky action (e.g. Support agent reading finance records, or external email with sensitive data). Stopped immediately, and the AI Investigator explains why.</li>
+      </ul>
+      <h3>Console screens</h3>
+      <ul>
+        <li><strong>Overview</strong> — Run live simulations as Support or Finance agent and check compliance &amp; chain status.</li>
+        <li><strong>Approvals</strong> — Review held requests and approve or reject them from one screen.</li>
+        <li><strong>Prompt demo</strong> — Trigger a simulated prompt-injection email attack and watch the gateway block and alert on it.</li>
+        <li><strong>Alerts</strong> — View security alerts raised by blocked/held actions and acknowledge them.</li>
+        <li><strong>Agents</strong> — Register new agents, rotate API keys, disable compromised agents, and edit tool permissions.</li>
+        <li><strong>Audit logs</strong> — Search every request and click <em>Verify</em> to check its PostgreSQL record against the on-chain SHA-256 hash.</li>
+      </ul>
+      <h3>User roles</h3>
+      <p><strong>Admin</strong> can run simulations, approve/reject actions, and manage agents/permissions. <strong>Auditor / Viewer</strong> has read-only access to inspect logs, alerts, and verify hashes.</p>
+    </div>`;
+  document.body.appendChild(wrap);
+  const close = () => wrap.remove();
+  document.getElementById('closeGuideBtn')?.addEventListener('click', close);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+}
+
+function openComplianceModal() {
   if (document.getElementById('complianceModal')) return;
   const wrap = document.createElement('div');
   wrap.id = 'complianceModal';
@@ -145,6 +187,7 @@ function renderLanding() {
       <nav class="landing-nav" aria-label="Landing">
         <a class="landing-nav-link" href="#features">Capabilities</a>
         <a class="landing-nav-link" href="#how-it-works">Architecture</a>
+        <button type="button" class="landing-nav-link" data-open-guide style="background:transparent;border:none;cursor:pointer;min-height:45px;padding:8px 12px;">Guide</button>
         <a class="landing-nav-link" href="${ctaHref}" data-landing-nav="login">${signInLabel}</a>
         <a class="btn btn-primary" href="${ctaHref}" data-landing-nav="login">${ctaLabel} <span class="btn-arrow" aria-hidden="true">→</span></a>
       </nav>
@@ -259,6 +302,7 @@ function renderLanding() {
     </footer>
   </div>`;
   document.querySelectorAll('[data-open-compliance]').forEach(b => b.addEventListener('click', openComplianceModal));
+  document.querySelectorAll('[data-open-guide]').forEach(b => b.addEventListener('click', openGuideModal));
   document.querySelectorAll('[data-landing-nav="login"]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); navigate(a.getAttribute('href') || '/login'); }));
   document.querySelectorAll('[data-landing-nav="home"]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); navigate('/'); }));
   const hdr = document.querySelector('.landing-header');
