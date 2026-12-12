@@ -638,7 +638,7 @@ input:hover, select:hover, textarea:hover {
 }
 
 html, body {
-  background: var(--color-paper-white) !important;
+  background: #fdf5e6 !important;
 }
 
 .landing, .app, .main, .login-page, .landing-paper {
@@ -646,10 +646,10 @@ html, body {
 }
 
 .sidebar, .topbar, .landing-header.is-scrolled, .card, .steep-artifact, .steep-mist-card, .login-panel, .compliance-modal {
-  background: rgba(255, 255, 255, 0.64) !important;
-  backdrop-filter: blur(16px) saturate(135%);
-  -webkit-backdrop-filter: blur(16px) saturate(135%);
-  border: 1px solid rgba(23, 25, 28, 0.08) !important;
+  background: rgba(253, 245, 230, 0.42) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.48) !important;
 }
 
 .steep-peach-card {

@@ -45,23 +45,10 @@
   }
 
   function draw() {
-    ctx.clearRect(0, 0, width, height);
-
-    // Subtle warm paper atmospheric glow behind contours
-    const grad = ctx.createRadialGradient(
-      width * 0.16,
-      height * 0.14,
-      0,
-      width * 0.16,
-      height * 0.14,
-      Math.max(width, height) * 0.55
-    );
-    grad.addColorStop(0, 'rgba(251, 225, 209, 0.52)');
-    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = grad;
+    ctx.fillStyle = '#fdf5e6';
     ctx.fillRect(0, 0, width, height);
 
-    const step = 28;
+    const step = 22;
     const cols = Math.ceil(width / step) + 1;
     const rows = Math.ceil(height / step) + 1;
     const grid = new Float32Array(cols * rows);
@@ -72,13 +59,13 @@
       }
     }
 
-    const levels = [-0.55, -0.35, -0.15, 0.05, 0.25, 0.45, 0.65];
-    ctx.lineWidth = 1;
+    const levels = [-0.65, -0.5, -0.35, -0.2, -0.05, 0.1, 0.25, 0.4, 0.55, 0.7, 0.85];
+    ctx.lineWidth = 1.15;
 
     for (let li = 0; li < levels.length; li++) {
       const iso = levels[li];
       ctx.strokeStyle =
-        li % 3 === 0 ? 'rgba(93, 42, 26, 0.11)' : 'rgba(23, 25, 28, 0.075)';
+        li % 3 === 0 ? 'rgba(93, 42, 26, 0.16)' : 'rgba(138, 102, 66, 0.11)';
       ctx.beginPath();
 
       for (let r = 0; r < rows - 1; r++) {
