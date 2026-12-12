@@ -35,6 +35,8 @@ contracts/cache/
 playwright-report/
 test-results/
 e2e/.pytest_cache/
+e2e/.venv/
+e2e/artifacts/
 .DS_Store
 *.swp
 .vscode/
