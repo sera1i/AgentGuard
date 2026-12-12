@@ -658,3 +658,64 @@ html, body {
   -webkit-backdrop-filter: blur(16px) saturate(135%);
   border: 1px solid rgba(93, 42, 26, 0.12) !important;
 }
+
+/* ============ WARM CREAM (#fdf5e6) BOX & COLOR HARMONIZATION ============ */
+.sidebar, .topbar, .landing-header.is-scrolled, .card, .steep-artifact, .steep-mist-card, .login-panel, .compliance-modal {
+  background: rgba(253, 245, 230, 0.48) !important;
+  border: 1px solid rgba(93, 42, 26, 0.12) !important;
+  box-shadow: 0 8px 32px rgba(60, 40, 20, 0.06);
+}
+
+input[type="text"], input[type="password"], input[type="search"], select, textarea,
+.login-panel input[type="text"], .login-panel input[type="password"] {
+  background: rgba(255, 251, 244, 0.72) !important;
+  border-color: rgba(93, 42, 26, 0.16) !important;
+  color: var(--color-ink-black);
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: rgba(93, 42, 26, 0.45) !important;
+  outline: 2px solid rgba(93, 42, 26, 0.14) !important;
+}
+
+th {
+  background: rgba(253, 245, 230, 0.65) !important;
+  border-bottom-color: rgba(93, 42, 26, 0.12) !important;
+}
+
+td {
+  border-bottom-color: rgba(93, 42, 26, 0.09) !important;
+}
+
+tr:hover td, .steep-artifact-row:hover {
+  background: rgba(253, 245, 230, 0.72) !important;
+}
+
+pre.payload, .notice {
+  background: rgba(255, 251, 244, 0.68) !important;
+  border-color: rgba(93, 42, 26, 0.14) !important;
+}
+
+.notice-danger {
+  background: rgba(253, 235, 234, 0.82) !important;
+  border-color: rgba(203, 58, 46, 0.25) !important;
+}
+
+.notice-ok {
+  background: rgba(232, 243, 241, 0.82) !important;
+  border-color: rgba(15, 106, 93, 0.22) !important;
+}
+
+.topbar-status-pill, .role-pill {
+  background: rgba(253, 245, 230, 0.75) !important;
+  border-color: rgba(93, 42, 26, 0.14) !important;
+}
+
+.btn-secondary:hover, .btn-ghost-dark:hover {
+  background: rgba(93, 42, 26, 0.06) !important;
+}
+
+footer {
+  background: transparent !important;
+  border-top-color: rgba(93, 42, 26, 0.12) !important;
+}
