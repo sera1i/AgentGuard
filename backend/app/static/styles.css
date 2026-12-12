@@ -661,8 +661,10 @@ html, body {
 
 /* ============ WARM CREAM (#fdf5e6) BOX & COLOR HARMONIZATION ============ */
 .sidebar, .topbar, .landing-header.is-scrolled, .card, .steep-artifact, .steep-mist-card, .login-panel, .compliance-modal {
-  background: rgba(253, 245, 230, 0.48) !important;
-  border: 1px solid rgba(93, 42, 26, 0.12) !important;
+  background: rgba(253, 245, 230, 0.34) !important;
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.55) !important;
 }
 .steep-artifact, .login-panel, .compliance-modal {
   box-shadow: 0 8px 32px rgba(60, 40, 20, 0.06);
@@ -670,7 +672,7 @@ html, body {
 
 input[type="text"], input[type="password"], input[type="search"], select, textarea,
 .login-panel input[type="text"], .login-panel input[type="password"] {
-  background: rgba(255, 251, 244, 0.72) !important;
+  background: rgba(255, 251, 244, 0.56) !important;
   border-color: rgba(93, 42, 26, 0.16) !important;
   color: var(--color-ink-black);
 }
